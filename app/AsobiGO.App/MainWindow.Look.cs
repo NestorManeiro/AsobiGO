@@ -3,6 +3,7 @@ using System.Text.Json;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -20,12 +21,12 @@ sealed partial class MainWindow
     static readonly HttpClient web = new() { Timeout = TimeSpan.FromSeconds(20), DefaultRequestHeaders = { { "User-Agent", "Mozilla/5.0" } } };
 
     readonly ConsoleFrame frame = new();
-    readonly Button saveState = new() { Content = "Guardar", Focusable = false };
-    readonly Button loadState = new() { Content = "Cargar", Focusable = false };
-    readonly Button filter = new() { Content = "Imagen", Focusable = false };
+    readonly Button saveState = new() { Content = T("Guardar"), Focusable = false };
+    readonly Button loadState = new() { Content = T("Cargar"), Focusable = false };
+    readonly Button filter = new() { Content = T("Imagen"), Focusable = false };
     readonly Button full = new() { Content = "⛶", Focusable = false };
     readonly Button close = new() { Content = "✕", Focusable = false, IsVisible = false };
-    readonly Button homeClose = new() { Content = "✕  Cerrar", Focusable = false, IsVisible = false };
+    readonly Button homeClose = new() { Content = T("✕  Cerrar"), Focusable = false, IsVisible = false };
     readonly TextBlock handleText = new() { Foreground = Brushes.Black, FontWeight = FontWeight.Bold, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
     readonly Border handle = new()
     {
@@ -67,8 +68,8 @@ sealed partial class MainWindow
         full.Click += (_, _) => SetFull(!Settings.Current.Completa);
         close.Click += (_, _) => Close();
         homeClose.Click += (_, _) => Close();
-        ToolTip.SetTip(full, "Pantalla completa (F11)");
-        ToolTip.SetTip(close, "Cerrar AsobiGO. Guarda el punto para continuar.");
+        ToolTip.SetTip(full, T("Pantalla completa (F11)"));
+        ToolTip.SetTip(close, T("Cerrar AsobiGO. Guarda el punto para continuar."));
         saveState.Click += (_, _) => RunShortcut(Act.SaveState);
         loadState.Click += (_, _) => RunShortcut(Act.LoadState);
         filter.Click += (_, _) =>
@@ -76,7 +77,7 @@ sealed partial class MainWindow
             var next = Filters[(Array.IndexOf(Filters, Settings.Current.Imagen) + 1) % Filters.Length];
             Settings.Save(Settings.Current with { Imagen = next });
             ApplyImage();
-            Toast("Imagen: " + next);
+            Toast(T("Imagen: ") + T(next));
         };
         ApplyImage();
         return play;
@@ -97,8 +98,8 @@ sealed partial class MainWindow
     {
         foreach (var (b, act) in new[] { (toggle, Act.Study), (pause, Act.Pause), (fast, Act.Fast), (saveState, Act.SaveState), (loadState, Act.LoadState) })
             ToolTip.SetTip(b, Controls.Name(act) + Hint(act));
-        ToolTip.SetTip(filter, "Cambiar el filtro de imagen");
-        explain.Content = "Explicar frase" + Hint(Act.Explain);
+        ToolTip.SetTip(filter, T("Cambiar el filtro de imagen"));
+        explain.Content = T("Explicar frase") + Hint(Act.Explain);
     }
 
     // Sin la barra de título de Windows; hace falta un botón propio para cerrar.
@@ -108,6 +109,18 @@ sealed partial class MainWindow
         WindowState = on ? WindowState.FullScreen : WindowState.Normal;
         close.IsVisible = homeClose.IsVisible = on;
         full.Classes.Set("on", on);
+    }
+
+    // Los textos se ponen al crear la ventana: para cambiar de idioma se abre otra en el mismo sitio.
+    void SetLanguage(string code)
+    {
+        if (Settings.Current.Idioma == code) return;
+        Settings.Save(Settings.Current with { Idioma = code });
+        Reload();
+        var next = new MainWindow(null) { WindowStartupLocation = WindowStartupLocation.Manual, Position = Position, Width = Width, Height = Height };
+        if (Application.Current!.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime d) d.MainWindow = next;
+        next.Show();
+        Close();
     }
 
     void Toast(string text)
@@ -158,7 +171,7 @@ sealed partial class MainWindow
             var b = new Button
             {
                 Margin = new Thickness(0, 0, 10, 10), Padding = new Thickness(8),
-                Content = new StackPanel { Spacing = 6, Children = { new ThemePreview(t) { Width = 190, Height = 92 }, new TextBlock { Text = t.Name, HorizontalAlignment = HorizontalAlignment.Center } } },
+                Content = new StackPanel { Spacing = 6, Children = { new ThemePreview(t) { Width = 190, Height = 92 }, new TextBlock { Text = T(t.Name), HorizontalAlignment = HorizontalAlignment.Center } } },
             };
             b.Classes.Set("on", t == Look.Theme);
             b.Click += (_, _) =>
@@ -172,25 +185,28 @@ sealed partial class MainWindow
         }
         Control Choice(string name, string about, bool on, Action pick)
         {
-            var b = Link(name, () => { pick(); ApplyImage(); ShowLook(); });
+            var b = Link(T(name), () => { pick(); ApplyImage(); ShowLook(); });
             b.Width = 130;
             b.HorizontalContentAlignment = HorizontalAlignment.Center;
             b.Classes.Set("on", on);
             return new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { b, Center(Text(about, 13, Muted)) } };
         }
         Control Filter(string name, string about) => Choice(name, about, Settings.Current.Imagen == name, () => Settings.Save(Settings.Current with { Imagen = name }));
-        Page("Aspecto",
-            Text("Tema", 15, Accent), themes,
-            Text("Ventana", 15, Accent),
-            Choice("Completa", "Ocupa toda la pantalla, sin la barra de Windows. Se cambia también con F11.", Settings.Current.Completa, () => SetFull(true)),
-            Choice("Ventana", "Con su barra de título.", !Settings.Current.Completa, () => SetFull(false)),
-            Text("Imagen del juego", 15, Accent),
-            Filter("Suave", "Redondea los bordes de los dibujos y las letras."),
-            Filter("Nítido", "Píxeles cuadrados y todos del mismo tamaño."),
-            Filter("Original", "Sin filtro. Elígelo si un juego se ve raro."),
-            Text("Alrededor del juego", 15, Accent),
-            Choice("Consola", "Carcasa del color del tema. Con el estudio cerrado se ven los botones.", Settings.Current.Consola, () => Settings.Save(Settings.Current with { Consola = true })),
-            Choice("Liso", "Solo un color de fondo, con el juego lo más grande posible.", !Settings.Current.Consola, () => Settings.Save(Settings.Current with { Consola = false })));
+        Page(T("Aspecto"),
+            Text("Idioma · Language", 15, Accent),
+            Choice("Español", T("La app, los significados y la IA, en español."), !En, () => SetLanguage("es")),
+            Choice("English", T("La app, los significados y la IA, en inglés."), En, () => SetLanguage("en")),
+            Text(T("Tema"), 15, Accent), themes,
+            Text(T("Ventana"), 15, Accent),
+            Choice("Completa", T("Ocupa toda la pantalla, sin la barra de Windows. Se cambia también con F11."), Settings.Current.Completa, () => SetFull(true)),
+            Choice("Ventana", T("Con su barra de título."), !Settings.Current.Completa, () => SetFull(false)),
+            Text(T("Imagen del juego"), 15, Accent),
+            Filter("Suave", T("Redondea los bordes de los dibujos y las letras.")),
+            Filter("Nítido", T("Píxeles cuadrados y todos del mismo tamaño.")),
+            Filter("Original", T("Sin filtro. Elígelo si un juego se ve raro.")),
+            Text(T("Alrededor del juego"), 15, Accent),
+            Choice("Consola", T("Carcasa del color del tema. Con el estudio cerrado se ven los botones."), Settings.Current.Consola, () => Settings.Save(Settings.Current with { Consola = true })),
+            Choice("Liso", T("Solo un color de fondo, con el juego lo más grande posible."), !Settings.Current.Consola, () => Settings.Save(Settings.Current with { Consola = false })));
     }
 
     static string Picture(string rom, string kind) => Path.Combine(Directory.CreateDirectory(Path.Combine(Paths.Data, "imagenes")).FullName, Path.GetFileNameWithoutExtension(rom) + $".{kind}.png");
@@ -259,54 +275,54 @@ sealed partial class MainWindow
     {
         async void Pick(string kind)
         {
-            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Elige una imagen", FileTypeFilter = [FilePickerFileTypes.ImageAll] });
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = T("Elige una imagen"), FileTypeFilter = [FilePickerFileTypes.ImageAll] });
             if (files.Count == 0) return;
             try
             {
                 using (var s = await files[0].OpenReadAsync()) SavePicture(s, Picture(r.Path, kind));
-                ShowPictures(r, "Guardado.");
+                ShowPictures(r, T("Guardado."));
             }
-            catch (Exception) { ShowPictures(r, "No he podido abrir esa imagen. Prueba con un PNG o un JPG."); }
+            catch (Exception) { ShowPictures(r, T("No he podido abrir esa imagen. Prueba con un PNG o un JPG.")); }
         }
         async void Search(Button b)
         {
             b.IsEnabled = false;
-            b.Content = "Buscando…";
+            b.Content = T("Buscando…");
             var name = Path.GetFileNameWithoutExtension(r.Path);
             try
             {
-                if (await FindCover(name) is not { } data) { ShowPictures(r, $"No hay carátula para «{name}». El archivo de la ROM tiene que llevar el título completo del juego en inglés."); return; }
+                if (await FindCover(name) is not { } data) { ShowPictures(r, T("No hay carátula para «{0}». El archivo de la ROM tiene que llevar el título completo del juego en inglés.", name)); return; }
                 SavePicture(new MemoryStream(data), Picture(r.Path, "caratula"));
-                ShowPictures(r, "Carátula encontrada.");
+                ShowPictures(r, T("Carátula encontrada."));
             }
-            catch (Exception) { ShowPictures(r, "No he podido descargar la carátula. Comprueba la conexión y prueba otra vez."); }
+            catch (Exception) { ShowPictures(r, T("No he podido descargar la carátula. Comprueba la conexión y prueba otra vez.")); }
         }
         Control Row(string title, string about, string kind, params Button[] extra)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            row.Children.Add(Link("Elegir imagen…", () => Pick(kind), true));
+            row.Children.Add(Link(T("Elegir imagen…"), () => Pick(kind), true));
             row.Children.AddRange(extra);
-            if (File.Exists(Picture(r.Path, kind))) row.Children.Add(Link("Quitar", () => { File.Delete(Picture(r.Path, kind)); ShowPictures(r); }));
+            if (File.Exists(Picture(r.Path, kind))) row.Children.Add(Link(T("Quitar"), () => { File.Delete(Picture(r.Path, kind)); ShowPictures(r); }));
             return Box(Text(title, 16, Brushes.White), Text(about, 13, Muted), row);
         }
-        var find = new Button { Content = "Buscar en internet" };
+        var find = new Button { Content = T("Buscar en internet") };
         find.Click += (_, _) => Search(find);
         var letters = LearnedFont.File(r.Path);
-        Page("Personalizar",
-            GameCard(r.Path, new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 6, Children = { Text(r.Game, 19, Brushes.White), Text("Así se verá en el inicio", 13, Muted) } }),
+        Page(T("Personalizar"),
+            GameCard(r.Path, new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 6, Children = { Text(r.Game, 19, Brushes.White), Text(T("Así se verá en el inicio"), 13, Muted) } }),
             Text(message, 13, Accent),
-            Row("Carátula", "La imagen de la izquierda. «Buscar en internet» la descarga de la colección de libretro en GitHub.", "caratula", find),
-            Row("Fondo", "Ocupa toda la tarjeta. Van mejor las imágenes alargadas. Sin ninguna, se usa la última captura del juego.", "fondo"),
+            Row(T("Carátula"), T("La imagen de la izquierda. «Buscar en internet» la descarga de la colección de libretro en GitHub."), "caratula", find),
+            Row(T("Fondo"), T("Ocupa toda la tarjeta. Van mejor las imágenes alargadas. Sin ninguna, se usa la última captura del juego."), "fondo"),
             File.Exists(letters)
-                ? Box(Text("Letras del juego", 16, Brushes.White), Text("La app las ha aprendido sola. Si lee mal casi todo, bórralas y las aprenderá otra vez al jugar.", 13, Muted),
-                    Link("Volver a aprenderlas", () => { File.Delete(letters); ShowPictures(r, "Las aprenderá la próxima vez que juegues."); }))
+                ? Box(Text(T("Letras del juego"), 16, Brushes.White), Text(T("La app las ha aprendido sola. Si lee mal casi todo, bórralas y las aprenderá otra vez al jugar."), 13, Muted),
+                    Link(T("Volver a aprenderlas"), () => { File.Delete(letters); ShowPictures(r, T("Las aprenderá la próxima vez que juegues.")); }))
                 : new StackPanel());
     }
 
-    void ShowRestart(RecentRom r) => Page("Empezar de cero",
+    void ShowRestart(RecentRom r) => Page(T("Empezar de cero"),
         Box(Text(r.Game, 19, Brushes.White),
-            Text("El juego se abrirá desde su pantalla de título, como al encender la consola.", 15, Brushes.White),
-            Text("Al salir, el punto de «Continuar» que tienes ahora se sustituye por el nuevo y no se puede recuperar.", 15, Levels[1]),
-            Text("No se borran las partidas guardadas dentro del juego, los estados guardados ni tu vocabulario.", 14, Muted),
-            new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 8, 0, 0), Children = { Link("Empezar desde el inicio", () => Play(r.Path, true), true), Link("Cancelar", ShowHome) } }));
+            Text(T("El juego se abrirá desde su pantalla de título, como al encender la consola."), 15, Brushes.White),
+            Text(T("Al salir, el punto de «Continuar» que tienes ahora se sustituye por el nuevo y no se puede recuperar."), 15, Levels[1]),
+            Text(T("No se borran las partidas guardadas dentro del juego, los estados guardados ni tu vocabulario."), 14, Muted),
+            new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 8, 0, 0), Children = { Link(T("Empezar desde el inicio"), () => Play(r.Path, true), true), Link(T("Cancelar"), ShowHome) } }));
 }

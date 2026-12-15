@@ -67,7 +67,7 @@ sealed class Emulator : IDisposable
         if (!File.Exists(sav) && File.Exists(Path.ChangeExtension(rom, ".sav"))) File.Copy(Path.ChangeExtension(rom, ".sav"), sav);
         Volume = volume;
         if (Native.asobi_open(rom, sav) == 0)
-            throw new InvalidOperationException("No se pudo abrir la ROM");
+            throw new InvalidOperationException(T("No se pudo abrir la ROM"));
         if (profile != null) Native.asobi_set_font(profile.FontBase, profile.Stride, profile.Count, profile.ReaderLo, profile.ReaderHi);
         else Native.asobi_set_font(0, 1, 0, 0, 0);
         CanRead = profile != null;

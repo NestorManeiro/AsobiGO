@@ -11,11 +11,11 @@ namespace AsobiGO;
 // Los tres primeros colores son de la interfaz; Shell y Key, de la consola que rodea al juego.
 sealed record Theme(string Name, string Bg, string Surface, string Card, string Soft, string Accent, string OnAccent, string ShellTop, string ShellBottom, string Key);
 
-// Aspecto elegido, en datos/ajustes.json.
-sealed record Settings(string Tema = "Uva", string Imagen = "Suave", bool Consola = true, bool Completa = false)
+// Aspecto e idioma, en datos/ajustes.json. La primera vez, el idioma de Windows: español o, si es otro, inglés.
+sealed record Settings(string Tema = "Uva", string Imagen = "Suave", bool Consola = true, bool Completa = false, string Idioma = "es")
 {
     static readonly string file = Path.Combine(Paths.Data, "ajustes.json");
-    public static Settings Current { get; private set; } = File.Exists(file) ? JsonSerializer.Deserialize<Settings>(File.ReadAllText(file))! : new();
+    public static Settings Current { get; private set; } = File.Exists(file) ? JsonSerializer.Deserialize<Settings>(File.ReadAllText(file))! : new(Idioma: System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es" ? "es" : "en");
 
     public static void Save(Settings s)
     {

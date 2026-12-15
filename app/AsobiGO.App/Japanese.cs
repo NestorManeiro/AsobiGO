@@ -86,6 +86,7 @@ static class Japanese
         ["感動詞"] = "interjección", ["記号"] = "signo", ["接頭詞"] = "prefijo", ["フィラー"] = "muletilla",
     };
 
+    /* En español, que es como se guarda en el vocabulario; se traduce al mostrarlo. */
     public static string Kind(Morph m) => m.Pos1 switch
     {
         "形容動詞語幹" => "adjetivo -na",
@@ -190,7 +191,7 @@ static class Japanese
     };
 
     /* Significado de una partícula o un auxiliar suelto; vacío si no está en la lista. */
-    public static string Gloss(Morph m) => m.Pos == "助詞" ? ParticleEs.GetValueOrDefault(m.Base, "") : AuxEs.GetValueOrDefault(m.Base, "");
+    public static string Gloss(Morph m) => T((m.Pos == "助詞" ? ParticleEs : AuxEs).GetValueOrDefault(m.Base, ""));
 
     /* Una línea por pieza: qué es la raíz y qué aporta cada añadido. */
     public static List<string> Explain(Word w)
@@ -199,7 +200,7 @@ static class Japanese
         var h = w.Head;
         if (h.Pos == "助詞") return lines;
         var form = FormEs.GetValueOrDefault(h.Form, h.Form == "*" ? "" : h.Form);
-        lines.Add($"{h.Base}: {Kind(h)}" + (form != "" && w.Tail.Count > 0 ? $", en {form}" : form != "" && h.Form != "基本形" ? $", en {form}" : ""));
+        lines.Add($"{h.Base}: {T(Kind(h))}" + (form != "" && (w.Tail.Count > 0 || h.Form != "基本形") ? T(", en {0}", T(form)) : ""));
         foreach (var t in w.Tail)
         {
             var key = t.Base;
@@ -207,8 +208,8 @@ static class Japanese
             if (key == "た" && t.Form == "仮定形") key = "たら";
             var what = AuxEs.GetValueOrDefault(key, Kind(t));
             var tf = FormEs.GetValueOrDefault(t.Form, "");
-            lines.Add($"＋{t.Surface}" + (t.Surface != t.Base ? $" ({t.Base})" : "") + $": {what}" +
-                      (tf != "" && t.Form != "基本形" && t != w.Tail[^1] ? $", en {tf}" : ""));
+            lines.Add($"＋{t.Surface}" + (t.Surface != t.Base ? $" ({t.Base})" : "") + $": {T(what)}" +
+                      (tf != "" && t.Form != "基本形" && t != w.Tail[^1] ? T(", en {0}", T(tf)) : ""));
         }
         return lines;
     }

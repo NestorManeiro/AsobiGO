@@ -34,7 +34,7 @@ sealed partial class MainWindow
         DockPanel.SetDock(right, Dock.Right);
         bar.Child = new DockPanel { Children = { left, right, barTitle } };
 
-        ToolTip.SetTip(volume, "Volumen");
+        ToolTip.SetTip(volume, T("Volumen"));
         var play = BuildPlay();
 
         var phraseTab = new StackPanel { Spacing = 10, Margin = new Thickness(12) };
@@ -56,7 +56,7 @@ sealed partial class MainWindow
         foreach (var c in new Control[] { search, filters, vocabCount }) DockPanel.SetDock(c, Dock.Top);
         var vocabTab = new DockPanel { Margin = new Thickness(12), Children = { search, filters, vocabCount, vocab } };
 
-        var send = new Button { Content = "Enviar", Margin = new Thickness(8, 0, 0, 0), Classes = { "primary" } };
+        var send = new Button { Content = T("Enviar"), Margin = new Thickness(8, 0, 0, 0), Classes = { "primary" } };
         send.Click += (_, _) => _ = Chat(chatInput.Text ?? "");
         chatInput.KeyDown += (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; _ = Chat(chatInput.Text ?? ""); } };
         DockPanel.SetDock(send, Dock.Right);
@@ -67,10 +67,10 @@ sealed partial class MainWindow
 
         tabs.ItemsSource = new[]
         {
-            new TabItem { Header = "Frase", Content = new ScrollViewer { Content = phraseTab } },
-            new TabItem { Header = "Vocabulario", Content = vocabTab },
-            new TabItem { Header = "Historial", Content = new DockPanel { Margin = new Thickness(12), Children = { history } } },
-            new TabItem { Header = "Preguntar", Content = new DockPanel { Margin = new Thickness(12), Children = { input, chatScroll } } },
+            new TabItem { Header = T("Frase"), Content = new ScrollViewer { Content = phraseTab } },
+            new TabItem { Header = T("Vocabulario"), Content = vocabTab },
+            new TabItem { Header = T("Historial"), Content = new DockPanel { Margin = new Thickness(12), Children = { history } } },
+            new TabItem { Header = T("Preguntar"), Content = new DockPanel { Margin = new Thickness(12), Children = { input, chatScroll } } },
         };
         panel.Child = tabs;
 
@@ -110,7 +110,7 @@ sealed partial class MainWindow
     // Pantallas fuera del juego: cabecera con «Volver» y contenido centrado.
     void Page(string title, params Control[] children)
     {
-        var back = new Button { Content = "← Volver", Focusable = false };
+        var back = new Button { Content = T("← Volver"), Focusable = false };
         back.Click += (_, _) => { if (capture == null) ShowHome(); };
         var body = new StackPanel { Spacing = 8, Margin = new Thickness(32, 24), MaxWidth = 720 };
         body.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, Margin = new Thickness(0, 0, 0, 10), Children = { back, Center(new PixelText(title, 3, Accent)) } });
@@ -140,8 +140,8 @@ sealed partial class MainWindow
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Elige una ROM de GBA",
-            FileTypeFilter = [new FilePickerFileType("ROM de GBA") { Patterns = ["*.gba"] }],
+            Title = T("Elige una ROM de GBA"),
+            FileTypeFilter = [new FilePickerFileType(T("ROM de GBA")) { Patterns = ["*.gba"] }],
         });
         if (files.FirstOrDefault()?.TryGetLocalPath() is { } path) Play(path);
     }
@@ -154,20 +154,20 @@ sealed partial class MainWindow
         var list = new StackPanel { Spacing = 14, Margin = new Thickness(32, 24), MaxWidth = 860 };
 
         var logo = new Image { Source = new Bitmap(AssetLoader.Open(LogoUri)), Width = 52, Height = 52 };
-        var name = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0), Spacing = 4, Children = { new PixelText("AsobiGO", 4, Accent), Text("Aprende japonés jugando", 13, Muted) } };
+        var name = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0), Spacing = 4, Children = { new PixelText("AsobiGO", 4, Accent), Text(T("Aprende japonés jugando"), 13, Muted) } };
         (homeClose.Parent as Panel)?.Children.Remove(homeClose);
-        var menu = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center, Children = { Link("Aspecto", ShowLook), Link("Controles", () => ShowControls()), Link("Ajustes de IA", ShowAiSettings), homeClose } };
+        var menu = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center, Children = { Link(T("Aspecto"), ShowLook), Link(T("Controles"), () => ShowControls()), Link(T("Ajustes de IA"), ShowAiSettings), homeClose } };
         DockPanel.SetDock(logo, Dock.Left);
         DockPanel.SetDock(menu, Dock.Right);
         list.Children.Add(new DockPanel { Margin = new Thickness(0, 0, 0, 14), Children = { logo, menu, name } });
 
-        var open = Link("Abrir una ROM…", OpenRom);
+        var open = Link(T("Abrir una ROM…"), OpenRom);
         DockPanel.SetDock(open, Dock.Right);
-        list.Children.Add(new DockPanel { Children = { open, Center(new PixelText("Tus juegos", 2, Brushes.White)) } });
+        list.Children.Add(new DockPanel { Children = { open, Center(new PixelText(T("Tus juegos"), 2, Brushes.White)) } });
         if (AiConfig.Error != "") list.Children.Add(Text(AiConfig.Error, 13, Levels[0]));
 
         var library = Library();
-        if (library.Count == 0) list.Children.Add(Box(Text("Todavía no hay juegos. Abre una ROM o cópiala en la carpeta roms, junto a AsobiGO.exe.", 14, Muted)));
+        if (library.Count == 0) list.Children.Add(Box(Text(T("Todavía no hay juegos. Abre una ROM o cópiala en la carpeta roms, junto a AsobiGO.exe."), 14, Muted)));
         foreach (var r in library)
         {
             int count;
@@ -176,17 +176,17 @@ sealed partial class MainWindow
 
             var info = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
             info.Children.Add(Text(r.Game, 19, Brushes.White));
-            info.Children.Add(Text(r.Last == "" ? "Sin empezar" : $"{count} {(count == 1 ? "palabra vista" : "palabras vistas")} · última vez {r.Last}", 13, Muted));
-            if (!exists) info.Children.Add(Text($"No encuentro la ROM en {r.Path}", 12, Levels[1]));
+            info.Children.Add(Text(r.Last == "" ? T("Sin empezar") : T(count == 1 ? T("{0} palabra vista · última vez {1}") : T("{0} palabras vistas · última vez {1}"), count, r.Last), 13, Muted));
+            if (!exists) info.Children.Add(Text(T("No encuentro la ROM en {0}", r.Path), 12, Levels[1]));
             var first = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 6, 0, 0), IsVisible = exists };
-            first.Children.Add(Link(resumable ? "Continuar" : "Jugar", () => Play(r.Path), true));
-            if (resumable) first.Children.Add(Link("Empezar desde el inicio", () => ShowRestart(r)));
+            first.Children.Add(Link(resumable ? T("Continuar") : T("Jugar"), () => Play(r.Path), true));
+            if (resumable) first.Children.Add(Link(T("Empezar desde el inicio"), () => ShowRestart(r)));
             info.Children.Add(first);
-            info.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { Link("Vocabulario", () => Study(r.Game, 1)), Link("Historial", () => Study(r.Game, 2)), Link("Personalizar", () => ShowPictures(r)) } });
+            info.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { Link(T("Vocabulario"), () => Study(r.Game, 1)), Link(T("Historial"), () => Study(r.Game, 2)), Link(T("Personalizar"), () => ShowPictures(r)) } });
             list.Children.Add(GameCard(r.Path, info));
         }
-        list.Children.Add(Text("Las ROMs que copies en la carpeta roms, junto a AsobiGO.exe, aparecen aquí solas.", 12, Muted));
-        list.Children.Add(Text("Diccionarios: JMdict y KANJIDIC2, de EDRDG (CC BY-SA 4.0). Niveles JLPT: Jonathan Waller (CC BY). Emulación: mGBA (MPL 2.0). Más detalles en LICENCIAS.txt.", 11, Muted));
+        list.Children.Add(Text(T("Las ROMs que copies en la carpeta roms, junto a AsobiGO.exe, aparecen aquí solas."), 12, Muted));
+        list.Children.Add(Text(T("Diccionarios: JMdict y KANJIDIC2, de EDRDG (CC BY-SA 4.0). Niveles JLPT: Jonathan Waller (CC BY). Emulación: mGBA (MPL 2.0). Más detalles en LICENCIAS.txt."), 11, Muted));
         home.Content = list;
         home.IsVisible = true;
     }

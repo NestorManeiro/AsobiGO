@@ -33,11 +33,11 @@ sealed class Dict
                         "CREATE TABLE lookup(key TEXT, id INTEGER, prio INTEGER);" +
                         "CREATE TABLE kanji(ch TEXT PRIMARY KEY, onr TEXT, kun TEXT, es TEXT, en TEXT, strokes INTEGER, jlpt INTEGER);" +
                         "CREATE TABLE jlpt(word TEXT, reading TEXT, level INTEGER);");
-                progress("Preparando diccionario (JMdict)…");
+                progress(T("Preparando diccionario (JMdict)…"));
                 LoadJmdict(c);
-                progress("Preparando kanji (KANJIDIC2)…");
+                progress(T("Preparando kanji (KANJIDIC2)…"));
                 LoadKanjidic(c);
-                progress("Preparando niveles JLPT…");
+                progress(T("Preparando niveles JLPT…"));
                 LoadJlpt(c);
                 Exec(c, "CREATE INDEX lookup_key ON lookup(key); CREATE INDEX jlpt_word ON jlpt(word); CREATE INDEX jlpt_reading ON jlpt(reading);");
             }
@@ -212,7 +212,7 @@ sealed class Dict
         JsonSerializer.Deserialize<Dictionary<string, JsonElement[]>>(File.ReadAllText(Paths.Asset("data", "basics.json")))!;
 
     /* Palabras muy comunes en kana, donde el diccionario elegiría otra que suena igual. */
-    public static string Basic(string word) => basics.TryGetValue(word, out var b) ? b[1].GetString()! : "";
+    public static string Basic(string word) => basics.TryGetValue(word, out var b) ? T(b[1].GetString()!) : "";
 
     /* Nivel JLPT (5 = N5 … 1 = N1, 0 = sin nivel). Si sale en varias listas, el más fácil.
      * Una palabra en kana solo toma el nivel de la entrada elegida, no el de otra que suene igual. */

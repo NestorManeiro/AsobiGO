@@ -9,6 +9,10 @@ Cómo empezar
 Windows puede avisar de que la app no es conocida, porque no está firmada:
 "Más información" y "Ejecutar de todas formas".
 
+Idioma
+La app, los significados y la IA pueden estar en español o en inglés. La primera vez usa el de Windows.
+Se cambia en "Aspecto" ("Appearance" en inglés). Tu vocabulario y tus partidas no cambian.
+
 Aviso legal
 AsobiGO no incluye ni distribuye ROMs. Usa solo tus propias copias de seguridad de juegos que poseas
 legalmente: cada usuario es responsable de cómo las obtiene y el autor no se hace responsable de ello.

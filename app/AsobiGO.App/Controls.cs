@@ -92,16 +92,16 @@ static class Controls
 
     public static string Name(Act a) => a switch
     {
-        Act.L => "L", Act.R => "R", Act.Up => "Arriba", Act.Down => "Abajo", Act.Left => "Izquierda", Act.Right => "Derecha",
-        Act.Fast => "Velocidad x2", Act.Study => "Mostrar u ocultar estudio", Act.Pause => "Pausa", Act.Explain => "Explicar frase",
-        Act.SaveState => "Guardar estado", Act.LoadState => "Cargar estado", _ => a.ToString(),
+        Act.L => "L", Act.R => "R", Act.Up => T("Arriba"), Act.Down => T("Abajo"), Act.Left => T("Izquierda"), Act.Right => T("Derecha"),
+        Act.Fast => T("Velocidad x2"), Act.Study => T("Mostrar u ocultar estudio"), Act.Pause => T("Pausa"), Act.Explain => T("Explicar frase"),
+        Act.SaveState => T("Guardar estado"), Act.LoadState => T("Cargar estado"), _ => a.ToString(),
     };
 
     public static string Name(Key k) => k switch
     {
-        Key.None => "—", Key.Enter => "Intro", Key.Back => "Retroceso", Key.Space => "Espacio", Key.Tab => "Tab",
+        Key.None => "—", Key.Enter => T("Intro"), Key.Back => T("Retroceso"), Key.Space => T("Espacio"), Key.Tab => "Tab",
         Key.Up => "↑", Key.Down => "↓", Key.Left => "←", Key.Right => "→",
-        Key.LeftShift => "Mayús izq.", Key.RightShift => "Mayús der.", Key.LeftCtrl => "Ctrl izq.", Key.RightCtrl => "Ctrl der.",
+        Key.LeftShift => T("Mayús izq."), Key.RightShift => T("Mayús der."), Key.LeftCtrl => T("Ctrl izq."), Key.RightCtrl => T("Ctrl der."),
         >= Key.D0 and <= Key.D9 => ((int)(k - Key.D0)).ToString(),
         >= Key.NumPad0 and <= Key.NumPad9 => $"Num {(int)(k - Key.NumPad0)}",
         _ => k.ToString(),
@@ -109,8 +109,8 @@ static class Controls
 
     public static string Name(PadButton p) => p switch
     {
-        PadButton.None => "—", PadButton.Menu => "Menú", PadButton.View => "Vista", PadButton.LS => "Pulsar stick izq.", PadButton.RS => "Pulsar stick der.",
-        PadButton.DpadUp => "Cruceta ↑", PadButton.DpadDown => "Cruceta ↓", PadButton.DpadLeft => "Cruceta ←", PadButton.DpadRight => "Cruceta →",
+        PadButton.None => "—", PadButton.Menu => T("Menú"), PadButton.View => T("Vista"), PadButton.LS => T("Pulsar stick izq."), PadButton.RS => T("Pulsar stick der."),
+        PadButton.DpadUp => T("Cruceta ↑"), PadButton.DpadDown => T("Cruceta ↓"), PadButton.DpadLeft => T("Cruceta ←"), PadButton.DpadRight => T("Cruceta →"),
         PadButton.StickUp => "Stick ↑", PadButton.StickDown => "Stick ↓", PadButton.StickLeft => "Stick ←", PadButton.StickRight => "Stick →",
         _ => p.ToString(),
     };

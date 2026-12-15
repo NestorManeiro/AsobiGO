@@ -46,12 +46,12 @@ static class Ai
     public static string Describe(Exception ex, AiConfig c) => ex switch
     {
         HttpRequestException { StatusCode: null } when c.Proveedor == "ollama" =>
-            $"No encuentro Ollama en {c.Url}. Ábrelo, o instálalo con: winget install Ollama.Ollama",
-        HttpRequestException { StatusCode: null } => $"No hay respuesta en {c.Url}. Comprueba que el servidor está en marcha.",
-        TaskCanceledException => "La IA ha tardado demasiado. Si tienes otro juego abierto, puede estar ocupando la GPU.",
-        _ when ex.Message.Contains("repeat limit") => "La IA se ha quedado repitiendo lo mismo. Vuelve a intentarlo.",
-        JsonException => "La IA no ha respondido en el formato esperado. Prueba otra vez o con otro modelo.",
-        _ => $"La IA ha dado un error: {ex.Message}",
+            T("No encuentro Ollama en {0}. Ábrelo, o instálalo con: winget install Ollama.Ollama", c.Url),
+        HttpRequestException { StatusCode: null } => T("No hay respuesta en {0}. Comprueba que el servidor está en marcha.", c.Url),
+        TaskCanceledException => T("La IA ha tardado demasiado. Si tienes otro juego abierto, puede estar ocupando la GPU."),
+        _ when ex.Message.Contains("repeat limit") => T("La IA se ha quedado repitiendo lo mismo. Vuelve a intentarlo."),
+        JsonException => T("La IA no ha respondido en el formato esperado. Prueba otra vez o con otro modelo."),
+        _ => T("La IA ha dado un error: {0}", ex.Message),
     };
 
     static async Task<JsonElement> Send(AiConfig c, string path, object? body)
@@ -62,7 +62,7 @@ static class Ai
         using var response = await http.SendAsync(request);
         var text = await response.Content.ReadAsStringAsync();
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound && c.Proveedor == "ollama")
-            throw new InvalidOperationException($"falta el modelo. Descárgalo con: ollama pull {c.Modelo}");
+            throw new InvalidOperationException(T("falta el modelo. Descárgalo con: ollama pull {0}", c.Modelo));
         if (!response.IsSuccessStatusCode)
             throw new InvalidOperationException($"{(int)response.StatusCode} {text[..Math.Min(text.Length, 300)]}");
         return JsonDocument.Parse(text).RootElement;
@@ -111,7 +111,7 @@ static class Ai
                 OutputConfig = new BetaOutputConfig { Effort = Effort.Low },
             };
         var response = await client.Beta.Messages.Create(request);
-        if (response.StopReason == "refusal") throw new InvalidOperationException("Claude no ha querido responder.");
+        if (response.StopReason == "refusal") throw new InvalidOperationException(T("Claude no ha querido responder."));
         return string.Concat(response.Content.Select(b => b.TryPickText(out var t) ? t.Text : ""));
     }
 }

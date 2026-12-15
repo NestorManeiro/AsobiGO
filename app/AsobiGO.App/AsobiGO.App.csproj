@@ -4,7 +4,7 @@
     <OutputType>WinExe</OutputType>
     <AssemblyName>AsobiGO</AssemblyName>
     <RootNamespace>AsobiGO</RootNamespace>
-    <Version>0.4.0</Version>
+    <Version>0.5.0</Version>
     <ApplicationIcon>icono\icono.ico</ApplicationIcon>
     <TargetFramework>net9.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -51,7 +51,7 @@
     </PropertyGroup>
     <RemoveDir Directories="$(Limpio)" />
     <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="Publish" Properties="NoBuild=true;PublishDir=$(Limpio)AsobiGO\" />
-    <Copy SourceFiles="publicar\LEEME.txt;publicar\LICENCIAS.txt" DestinationFolder="$(Limpio)AsobiGO" />
+    <Copy SourceFiles="publicar\LEEME.txt;publicar\README.txt;publicar\LICENCIAS.txt" DestinationFolder="$(Limpio)AsobiGO" />
     <Copy SourceFiles="publicar\roms.txt" DestinationFiles="$(Limpio)AsobiGO\roms\Pon aquí tus ROMs.txt" />
     <ItemGroup>
       <Salida Include="$(Limpio)AsobiGO\**\*" />

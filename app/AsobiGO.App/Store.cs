@@ -19,6 +19,7 @@ sealed class Store : IDisposable
         Exec("CREATE TABLE IF NOT EXISTS word(game TEXT, lemma TEXT, reading TEXT, kind TEXT, meaning TEXT, count INTEGER, " +
              "example TEXT, first TEXT, last TEXT, PRIMARY KEY(game, lemma, reading));" +
              "CREATE TABLE IF NOT EXISTS phrase(game TEXT, text TEXT, translation TEXT, explanation TEXT, count INTEGER, last TEXT, PRIMARY KEY(game, text));" +
+             "CREATE TABLE IF NOT EXISTS phrase_en(game TEXT, text TEXT, translation TEXT, explanation TEXT, PRIMARY KEY(game, text));" +
              "CREATE TABLE IF NOT EXISTS ai(key TEXT PRIMARY KEY, json TEXT);");
     }
 
@@ -56,16 +57,19 @@ sealed class Store : IDisposable
     public (string Translation, string Explanation)? Cached(string text)
     {
         using var q = db.CreateCommand();
-        q.CommandText = "SELECT translation, explanation FROM phrase WHERE game=$g AND text=$x AND translation<>''";
+        q.CommandText = $"SELECT translation, explanation FROM {(En ? "phrase_en" : "phrase")} WHERE game=$g AND text=$x AND translation<>''";
         q.Parameters.AddWithValue("$g", game);
         q.Parameters.AddWithValue("$x", text);
         using var r = q.ExecuteReader();
         return r.Read() ? (r.GetString(0), r.GetString(1)) : null;
     }
 
-    public void Cache(string text, string translation, string explanation) =>
-        Exec("INSERT INTO phrase VALUES($g,$x,$tr,$ex,1,$t) ON CONFLICT DO UPDATE SET translation=$tr, explanation=$ex",
+    public void Cache(string text, string translation, string explanation)
+    {
+        if (En) Exec("INSERT OR REPLACE INTO phrase_en VALUES($g,$x,$tr,$ex)", ("$g", game), ("$x", text), ("$tr", translation), ("$ex", explanation));
+        else Exec("INSERT INTO phrase VALUES($g,$x,$tr,$ex,1,$t) ON CONFLICT DO UPDATE SET translation=$tr, explanation=$ex",
              ("$g", game), ("$x", text), ("$tr", translation), ("$ex", explanation), ("$t", Now));
+    }
 
     // Una fila por palabra: las versiones anteriores guardaban aparte cada forma conjugada.
     public List<SeenWord> Words()
@@ -83,7 +87,7 @@ sealed class Store : IDisposable
     public List<SeenPhrase> Phrases()
     {
         using var q = db.CreateCommand();
-        q.CommandText = "SELECT text, translation, last FROM phrase WHERE game=$g ORDER BY last DESC, rowid DESC LIMIT 300";
+        q.CommandText = $"SELECT text, {(En ? "coalesce((SELECT e.translation FROM phrase_en e WHERE e.game=p.game AND e.text=p.text), '')" : "translation")}, last FROM phrase p WHERE game=$g ORDER BY last DESC, rowid DESC LIMIT 300";
         q.Parameters.AddWithValue("$g", game);
         using var r = q.ExecuteReader();
         var list = new List<SeenPhrase>();

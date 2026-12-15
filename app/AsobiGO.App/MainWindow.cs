@@ -35,20 +35,20 @@ sealed partial class MainWindow : Window
     readonly TextBlock translation = new() { FontSize = 16, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
     readonly TextBlock explanation = new() { FontFamily = JpFont, FontSize = 14, TextWrapping = TextWrapping.Wrap, Foreground = Muted };
     readonly Button explain = new() { Classes = { "primary" } };
-    readonly Button toggle = new() { Content = "Estudio", Focusable = false };
-    readonly Button pause = new() { Content = "Pausa", Focusable = false };
-    readonly TextBox search = new() { Watermark = "Buscar palabra, lectura o significado" };
+    readonly Button toggle = new() { Content = T("Estudio"), Focusable = false };
+    readonly Button pause = new() { Content = T("Pausa"), Focusable = false };
+    readonly TextBox search = new() { Watermark = T("Buscar palabra, lectura o significado") };
     readonly ListBox vocab = new();
-    readonly ComboBox order = new() { ItemsSource = new[] { "Orden alfabético", "Más repetidas", "Más recientes" }, SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch };
-    readonly ComboBox level = new() { ItemsSource = new[] { "Todos los niveles", "N5", "N4", "N3", "N2", "N1", "Sin nivel" }, SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch };
+    readonly ComboBox order = new() { ItemsSource = new[] { T("Orden alfabético"), T("Más repetidas"), T("Más recientes") }, SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch };
+    readonly ComboBox level = new() { ItemsSource = new[] { T("Todos los niveles"), "N5", "N4", "N3", "N2", "N1", T("Sin nivel") }, SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch };
     readonly TextBlock vocabCount = new() { Foreground = Muted, FontSize = 12, Margin = new Thickness(0, 0, 0, 6) };
     readonly StackPanel chat = new() { Spacing = 8 };
     readonly ScrollViewer chatScroll = new();
-    readonly TextBox chatInput = new() { Watermark = "Escribe tu pregunta…" };
+    readonly TextBox chatInput = new() { Watermark = T("Escribe tu pregunta…") };
     Border phraseCard = null!, detailCard = null!, grammarCard = null!;
     readonly ListBox history = new();
     readonly ScrollViewer home = new() { Background = Look.Pattern() };
-    readonly Button homeButton = new() { Content = "← Inicio", Focusable = false };
+    readonly Button homeButton = new() { Content = T("← Inicio"), Focusable = false };
 
     readonly Slider volume = new() { Minimum = 0, Maximum = 1, Width = 90, Margin = new Thickness(0, -10), Focusable = false, VerticalAlignment = VerticalAlignment.Center };
     readonly Border bar = new() { Background = Look.Surface, Padding = new Thickness(10, 7) };
@@ -99,8 +99,8 @@ sealed partial class MainWindow : Window
     {
         if (rom != null) Play(rom);
         else ShowHome();
-        await Task.Run(() => dict.Open(m => Dispatcher.UIThread.Post(() => SetStatus(m + " (solo la primera vez)"))));
-        SetStatus(emu == null ? "Elige un juego." : emu.CanRead ? ReadyText : LearningText);
+        await Task.Run(() => dict.Open(m => Dispatcher.UIThread.Post(() => SetStatus(m + T(" (solo la primera vez)")))));
+        SetStatus(emu == null ? T("Elige un juego.") : emu.CanRead ? ReadyText : LearningText);
         if (phrase != "") ShowPhrase(phrase, false);
     }
 
@@ -128,16 +128,16 @@ sealed partial class MainWindow : Window
     {
         AiConfig.Load();
         var c = AiConfig.Current;
-        string[] names = ["Ollama (local y gratis)", "Compatible con OpenAI (LM Studio, OpenRouter, OpenAI…)", "Anthropic (Claude)"];
+        string[] names = [T("Ollama (local y gratis)"), T("Compatible con OpenAI (LM Studio, OpenRouter, OpenAI…)"), "Anthropic (Claude)"];
         var provider = new ComboBox { ItemsSource = names, SelectedIndex = Array.FindIndex(AiConfig.Presets, p => p.Proveedor == c.Proveedor), HorizontalAlignment = HorizontalAlignment.Stretch };
         var url = new TextBox { Text = c.Url };
         var model = new TextBox { Text = c.Modelo };
         var key = new TextBox { Text = c.Clave, PasswordChar = '•' };
-        var urlLabel = Text("Dirección del servidor", 13, Muted);
+        var urlLabel = Text(T("Dirección del servidor"), 13, Muted);
         var models = new WrapPanel();
-        var find = new Button { Content = "Ver modelos disponibles" };
-        var test = new Button { Content = "Probar" };
-        var save = new Button { Content = "Guardar", Classes = { "primary" } };
+        var find = new Button { Content = T("Ver modelos disponibles") };
+        var test = new Button { Content = T("Probar") };
+        var save = new Button { Content = T("Guardar"), Classes = { "primary" } };
         var result = Text("", 13, Brushes.White);
 
         AiConfig Edited() => new(AiConfig.Presets[provider.SelectedIndex].Proveedor, url.Text?.Trim() ?? "", model.Text?.Trim() ?? "", key.Text?.Trim() ?? "");
@@ -155,11 +155,11 @@ sealed partial class MainWindow : Window
         {
             var edited = Edited();
             models.Children.Clear();
-            result.Text = "Buscando modelos…";
+            result.Text = T("Buscando modelos…");
             try
             {
                 var found = await Task.Run(() => Ai.Models(edited));
-                result.Text = found.Count == 0 ? "El servidor responde, pero no tiene modelos." : "";
+                result.Text = found.Count == 0 ? T("El servidor responde, pero no tiene modelos.") : "";
                 foreach (var m in found)
                 {
                     var b = new Button { Content = new TextBlock { Text = m }, FontSize = 12, Margin = new Thickness(0, 0, 6, 6) };
@@ -173,24 +173,24 @@ sealed partial class MainWindow : Window
         {
             var edited = Edited();
             test.IsEnabled = false;
-            result.Text = "Preguntando…";
+            result.Text = T("Preguntando…");
             var watch = System.Diagnostics.Stopwatch.StartNew();
             try
             {
-                var answer = await Task.Run(() => Ai.Ask(edited, "Responde solo con un objeto JSON.", "Traduce al español 「猫が好きです」. Devuelve {\"traduccion\": \"...\"}."));
-                result.Text = $"Funciona ({watch.Elapsed.TotalSeconds:0.0} s): {answer.Trim()}";
+                var answer = await Task.Run(() => Ai.Ask(edited, T("Responde solo con un objeto JSON."), T("Traduce al español 「猫が好きです」. Devuelve {\"traduccion\": \"...\"}.")));
+                result.Text = T("Funciona ({0} s): {1}", watch.Elapsed.TotalSeconds.ToString("0.0"), answer.Trim());
             }
             catch (Exception ex) { result.Text = Ai.Describe(ex, edited); }
             test.IsEnabled = true;
         };
-        save.Click += (_, _) => { AiConfig.Save(Edited()); result.Text = "Guardado en config.json."; };
+        save.Click += (_, _) => { AiConfig.Save(Edited()); result.Text = T("Guardado en config.json."); };
 
-        Page("Ajustes de IA",
-                Text("La IA explica frases y gramática, inventa ejemplos y responde en «Preguntar». Sin ella, el resto de la app funciona igual.", 13, Muted),
-                Text("Proveedor", 13, Muted), provider,
+        Page(T("Ajustes de IA"),
+                Text(T("La IA explica frases y gramática, inventa ejemplos y responde en «Preguntar». Sin ella, el resto de la app funciona igual."), 13, Muted),
+                Text(T("Proveedor"), 13, Muted), provider,
                 urlLabel, url,
-                Text("Modelo", 13, Muted), model, find, models,
-                Text("Clave de API (solo si el servicio la pide; se guarda sin cifrar en config.json)", 13, Muted), key,
+                Text(T("Modelo"), 13, Muted), model, find, models,
+                Text(T("Clave de API (solo si el servicio la pide; se guarda sin cifrar en config.json)"), 13, Muted), key,
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 8, 0, 0), Children = { save, test } },
                 result);
     }
@@ -203,7 +203,7 @@ sealed partial class MainWindow : Window
         Title = $"AsobiGO — {game}";
         panel.IsVisible = true;
         (phrase, phraseCard.IsVisible, detailCard.IsVisible, grammarCard.IsVisible, status.IsVisible) = ("", false, false, false, true);
-        SetStatus("Pulsa una frase del historial para verla aquí.");
+        SetStatus(T("Pulsa una frase del historial para verla aquí."));
         if (!chatBusy) ResetChat();
         tabs.SelectedIndex = tab;
         RefreshVocab();
@@ -221,7 +221,7 @@ sealed partial class MainWindow : Window
         }
         catch (Exception e)
         {
-            Page("No se puede abrir", Box(Text(Path.GetFileName(rom), 17, Brushes.White), Text("El archivo no parece una ROM de GBA válida o está dañado.", 14, Muted), Text(e.Message, 12, Muted)));
+            Page(T("No se puede abrir"), Box(Text(Path.GetFileName(rom), 17, Brushes.White), Text(T("El archivo no parece una ROM de GBA válida o está dañado."), 14, Muted), Text(e.Message, 12, Muted)));
             home.IsVisible = true;
             return;
         }
@@ -237,12 +237,12 @@ sealed partial class MainWindow : Window
         fast.Classes.Set("on", false);
         pause.Classes.Set("on", false);
         emu.FrameReady += OnFrame;
-        emu.Learned += () => Dispatcher.UIThread.Post(() => { Toast("Ya sé leer este juego"); SetStatus(ReadyText); });
+        emu.Learned += () => Dispatcher.UIThread.Post(() => { Toast(T("Ya sé leer este juego")); SetStatus(ReadyText); });
         emu.Shortcut += a => Dispatcher.UIThread.Post(() => RunShortcut(a));
         emu.Phrases.Typing += t => Dispatcher.UIThread.Post(() => { live.Text = t; phraseCard.IsVisible = true; });
         emu.Phrases.Completed += t => Dispatcher.UIThread.Post(() => ShowPhrase(t, true));
         home.IsVisible = false;
-        SetStatus(!emu.CanRead ? LearningText : dict.Ready ? ReadyText : "Cargando diccionario…");
+        SetStatus(!emu.CanRead ? LearningText : dict.Ready ? ReadyText : T("Cargando diccionario…"));
         // Los puntos guardados con versiones anteriores no llevan la frase: se usa la última vista.
         var resume = Paths.Save(rom, ".resume");
         var shown = fromStart || !File.Exists(resume) ? "" : File.Exists(resume + ".txt") ? emu.Phrases.Last : store!.Phrases().FirstOrDefault()?.Text ?? "";
@@ -251,8 +251,8 @@ sealed partial class MainWindow : Window
         UpdateBar();
     }
 
-    const string ReadyText = "Juega: las frases del juego aparecerán aquí. Pulsa una palabra para ver su detalle.";
-    const string LearningText = "Estoy aprendiendo las letras de este juego. Juega hasta que salgan unos cuantos diálogos: cuando las reconozca, sus frases aparecerán aquí. Solo pasa la primera vez.";
+    static string ReadyText => T("Juega: las frases del juego aparecerán aquí. Pulsa una palabra para ver su detalle.");
+    static string LearningText => T("Estoy aprendiendo las letras de este juego. Juega hasta que salgan unos cuantos diálogos: cuando las reconozca, sus frases aparecerán aquí. Solo pasa la primera vez.");
 
     void SetStatus(string s) => status.Text = s;
 
@@ -275,17 +275,17 @@ sealed partial class MainWindow : Window
         var points = Grammar.Detect(text, list);
         grammarCard.IsVisible = points.Count > 0;
         if (points.Count == 0) return;
-        grammar.Children.Add(Text("Gramática de la frase", 13, Accent));
+        grammar.Children.Add(Text(T("Gramática de la frase"), 13, Accent));
         foreach (var p in points)
         {
             var row = new StackPanel { Spacing = 2 };
             var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            head.Children.Add(Text(p.Name, 15, Brushes.White));
+            head.Children.Add(Text(T(p.Name), 15, Brushes.White));
             head.Children.Add(Text($"N{p.N}", 12, LevelBrush(p.N)));
-            var more = new Button { Content = "Explicar", Padding = new Thickness(6, 1), FontSize = 11 };
+            var more = new Button { Content = T("Explicar"), Padding = new Thickness(6, 1), FontSize = 11 };
             head.Children.Add(more);
             row.Children.Add(head);
-            row.Children.Add(Text(p.Es, 13, Muted));
+            row.Children.Add(Text(T(p.Es), 13, Muted));
             var answer = new StackPanel { Spacing = 2, Margin = new Thickness(8, 2, 0, 4) };
             row.Children.Add(answer);
             more.Click += async (_, _) =>
@@ -293,10 +293,10 @@ sealed partial class MainWindow : Window
                 if (tutor == null) return;
                 more.IsEnabled = false;
                 answer.Children.Clear();
-                answer.Children.Add(Text("Preguntando a la IA…", 12, Muted));
+                answer.Children.Add(Text(T("Preguntando a la IA…"), 12, Muted));
                 try
                 {
-                    var (ex, examples) = await Task.Run(() => tutor.GrammarPoint(p.Name, text));
+                    var (ex, examples) = await Task.Run(() => tutor.GrammarPoint(T(p.Name), text));
                     answer.Children.Clear();
                     answer.Children.Add(Text(ex, 13, Brushes.White));
                     foreach (var e in examples) answer.Children.Add(ExampleView(e));
@@ -313,17 +313,17 @@ sealed partial class MainWindow : Window
         var (count, lines) = script.Find(w, phrase);
         if (script.Loaded)
         {
-            detail.Children.Add(Text(count > 0 ? $"En el juego aparece en {count} {(count == 1 ? "frase" : "frases")} más" : "No aparece en otras frases del juego", 13, Accent));
+            detail.Children.Add(Text(count == 0 ? T("No aparece en otras frases del juego") : T(count == 1 ? T("En el juego aparece en {0} frase más") : T("En el juego aparece en {0} frases más"), count), 13, Accent));
             foreach (var l in lines) detail.Children.Add(Text(l, 14, Brushes.White));
         }
         var box = new StackPanel { Spacing = 2 };
-        var ai = new Button { Content = "Más ejemplos (IA)", Padding = new Thickness(6, 1), FontSize = 11, Margin = new Thickness(0, 4, 0, 0) };
+        var ai = new Button { Content = T("Más ejemplos (IA)"), Padding = new Thickness(6, 1), FontSize = 11, Margin = new Thickness(0, 4, 0, 0) };
         ai.Click += async (_, _) =>
         {
             if (tutor == null) return;
             ai.IsEnabled = false;
             box.Children.Clear();
-            box.Children.Add(Text("Preguntando a la IA…", 12, Muted));
+            box.Children.Add(Text(T("Preguntando a la IA…"), 12, Muted));
             try
             {
                 var examples = await Task.Run(() => tutor.WordExamples(w.Head.Base, w.Head.Reading, meaning));
@@ -341,8 +341,8 @@ sealed partial class MainWindow : Window
     {
         var p = new StackPanel { Margin = new Thickness(0, 2) };
         p.Children.Add(Text(e.Ja, 15, Brushes.White));
-        if (e.Lectura != "") p.Children.Add(Text(e.Lectura, 11, Muted));
-        p.Children.Add(Text(e.Es, 12, Muted));
+        if (e.Reading != "") p.Children.Add(Text(e.Reading, 11, Muted));
+        p.Children.Add(Text(e.Meaning, 12, Muted));
         return p;
     }
 
@@ -362,7 +362,7 @@ sealed partial class MainWindow : Window
         if (tutor == null || phrase == "") return;
         var text = phrase;
         explain.IsEnabled = false;
-        translation.Text = "Preguntando a la IA…";
+        translation.Text = T("Preguntando a la IA…");
         try
         {
             var (tr, ex) = await Task.Run(() => tutor.Explain(text));
@@ -431,16 +431,16 @@ sealed partial class MainWindow : Window
                 break;
             case Act.SaveState:
                 var saving = emu;
-                saving.Invoke(() => { var ok = saving.SaveState(state); Dispatcher.UIThread.Post(() => Toast(ok ? "Estado guardado" : "No se ha podido guardar el estado")); });
+                saving.Invoke(() => { var ok = saving.SaveState(state); Dispatcher.UIThread.Post(() => Toast(ok ? T("Estado guardado") : T("No se ha podido guardar el estado"))); });
                 break;
             case Act.LoadState:
-                if (!File.Exists(state)) { Toast("Todavía no has guardado ningún estado"); break; }
+                if (!File.Exists(state)) { Toast(T("Todavía no has guardado ningún estado")); break; }
                 var loading = emu;
                 loading.Invoke(() =>
                 {
                     var ok = loading.LoadState(state, 1);
                     var text = loading.Phrases.Last;
-                    Dispatcher.UIThread.Post(() => { Toast(ok ? "Estado cargado" : "No se ha podido cargar el estado"); if (ok && text != "") ShowPhrase(text, false); });
+                    Dispatcher.UIThread.Post(() => { Toast(ok ? T("Estado cargado") : T("No se ha podido cargar el estado")); if (ok && text != "") ShowPhrase(text, false); });
                 });
                 break;
         }
@@ -454,8 +454,8 @@ sealed partial class MainWindow : Window
         void Put(Control c, int row, int col) { Grid.SetRow(c, row); Grid.SetColumn(c, col); grid.Children.Add(c); }
         void Head(string s, int col) => Put(Text(s, 13, Muted), 0, col);
         grid.RowDefinitions.Add(new(GridLength.Auto));
-        Head("Teclado", 1); Head("Mando", 2); Head("Mando (alternativo)", 3);
-        var note = Text(message != "" ? message : "Pulsa una casilla y después la tecla o el botón nuevo. Esc cancela y Supr la deja vacía.", 13, message != "" ? Accent : Muted);
+        Head(T("Teclado"), 1); Head(T("Mando"), 2); Head(T("Mando (alternativo)"), 3);
+        var note = Text(message != "" ? message : T("Pulsa una casilla y después la tecla o el botón nuevo. Esc cancela y Supr la deja vacía."), 13, message != "" ? Accent : Muted);
 
         Button Cell(string text) => new()
         {
@@ -465,7 +465,7 @@ sealed partial class MainWindow : Window
         void Done(string what, Act act, Act? lost)
         {
             capture = null;
-            ShowControls(lost is { } l ? $"{what} es ahora {Controls.Name(act)}. {Controls.Name(l)} se ha quedado sin él." : "Guardado.");
+            ShowControls(lost is { } l ? T("{0} es ahora {1}. {2} se ha quedado sin él.", what, Controls.Name(act), Controls.Name(l)) : T("Guardado."));
         }
 
         int row = 1;
@@ -479,7 +479,7 @@ sealed partial class MainWindow : Window
             key.Click += (_, _) =>
             {
                 if (capture != null) return;
-                key.Content = "Pulsa…";
+                key.Content = T("Pulsa…");
                 capture = k =>
                 {
                     if (k == Key.Escape) { capture = null; ShowControls(); }
@@ -495,7 +495,7 @@ sealed partial class MainWindow : Window
                 pad.Click += (_, _) =>
                 {
                     if (capture != null) return;
-                    pad.Content = "Pulsa…";
+                    pad.Content = T("Pulsa…");
                     var before = Gamepad.Pressed();
                     var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
                     timer.Tick += (_, _) =>
@@ -522,10 +522,10 @@ sealed partial class MainWindow : Window
             ++row;
         }
 
-        var reset = new Button { Content = "Restablecer" };
-        reset.Click += (_, _) => { if (capture != null) return; Controls.Reset(); ShowControls("Controles de fábrica."); };
+        var reset = new Button { Content = T("Restablecer") };
+        reset.Click += (_, _) => { if (capture != null) return; Controls.Reset(); ShowControls(T("Controles de fábrica.")); };
         var offset = home.Offset;
-        Page("Controles", note, reset, grid);
+        Page(T("Controles"), note, reset, grid);
         Dispatcher.UIThread.Post(() => home.Offset = offset, DispatcherPriority.Loaded);
         ShowHints();
     }

@@ -27,6 +27,16 @@ Programas incluidos
 
 AsobiGO no está afiliado a Nintendo, Square Enix ni a los titulares de ningún juego, y no incluye ROMs.
 
+English summary
+- AsobiGO, Copyright (c) 2026 Néstor Maneiro, and the modified mGBA, Copyright (c) 2013-2026 Jeffrey Pfau:
+  Mozilla Public License 2.0. Source code of both: https://github.com/NestorManeiro/AsobiGO
+- JMdict and KANJIDIC2 are the property of the Electronic Dictionary Research and Development Group and are used
+  under its licence (CC BY-SA 4.0): https://www.edrdg.org/edrdg/licence.html. The SQLite database the app builds
+  from them (datos\dict.v3.db) is under the same licence.
+- JLPT levels: Jonathan Waller, Creative Commons BY. There is no official JLPT list: they are a guide only.
+- The other components and their licences are listed above, with the full texts below.
+- AsobiGO is not affiliated with Nintendo, Square Enix or the rights holders of any game, and includes no ROMs.
+
 Licencia MIT (para los componentes MIT de arriba, con sus respectivos copyright)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated

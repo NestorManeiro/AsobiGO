@@ -30,12 +30,12 @@ record AiConfig(string Proveedor, string Url, string Modelo, string Clave)
         if (!File.Exists(file)) { Save(Presets[0]); return; }
         try
         {
-            var c = JsonSerializer.Deserialize<Root>(File.ReadAllText(file), options)?.Ia ?? throw new JsonException("falta la sección \"ia\"");
-            var preset = Presets.FirstOrDefault(p => p.Proveedor == c.Proveedor) ?? throw new JsonException($"proveedor desconocido: {c.Proveedor}");
+            var c = JsonSerializer.Deserialize<Root>(File.ReadAllText(file), options)?.Ia ?? throw new JsonException(T("falta la sección \"ia\""));
+            var preset = Presets.FirstOrDefault(p => p.Proveedor == c.Proveedor) ?? throw new JsonException(T("proveedor desconocido: {0}", c.Proveedor));
             Current = new(c.Proveedor, c.Url ?? preset.Url, c.Modelo ?? preset.Modelo, c.Clave ?? "");
             Error = "";
         }
-        catch (JsonException ex) { Error = $"config.json tiene un error y se usa la configuración por defecto: {ex.Message}"; }
+        catch (JsonException ex) { Error = T("config.json tiene un error y se usa la configuración por defecto: {0}", ex.Message); }
     }
 
     public static void Save(AiConfig c)

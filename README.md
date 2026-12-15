@@ -4,7 +4,7 @@ Learn Japanese by playing GBA games. Load your ROM and play: the app extracts th
 
 ![AsobiGO appearance settings](docs/aspecto.png)
 
-> The app's interface and study aids are in Spanish.
+The app is available in **English and Spanish**: the interface, word meanings, grammar notes and AI answers. It follows your Windows language the first time, and you can switch under "Appearance" ("Aspecto" in Spanish).
 
 ## Download
 
@@ -28,12 +28,13 @@ Everything else works without AI. AsobiGO doesn't include one: if you want it to
   ollama pull gemma3:12b
   ```
 
-- **Something else**: under "Ajustes de IA" (AI settings) you can set another model, an OpenAI-compatible server (LM Studio, OpenRouter…) or Anthropic, with your own key. With an online AI, the game's sentences and your questions are sent to that service.
+- **Something else**: under "AI settings" you can set another model, an OpenAI-compatible server (LM Studio, OpenRouter…) or Anthropic, with your own key. With an online AI, the game's sentences and your questions are sent to that service.
 
 ## Features
 
 - **Reads the game, not the screen.** The first time you play a title, it learns the game's letters on its own while the first dialogues appear.
 - **Study panel** with furigana, meanings, JLPT level, grammar, vocabulary and sentence history.
+- **English or Spanish**, switchable at any time without losing your vocabulary.
 - **Optional AI** to explain sentences and answer questions. You bring your own, local or online.
 - **Comfortable emulator**: resume where you left off, x2 speed, Xbox controller, configurable controls, full screen, themes and filters.
 
@@ -50,7 +51,7 @@ Everything else works without AI. AsobiGO doesn't include one: if you want it to
 - Tested with eight Japanese games, in stretches of about 15 minutes. Others may not work.
 - An occasional kanji may be misread.
 - It can't read text that the game draws as an image, such as titles and some menus.
-- Windows only, and Japanese to Spanish only. Part of the dictionary has no Spanish translation.
+- Windows only, and Japanese only. In Spanish, words without a Spanish translation in the dictionary show their English meaning.
 
 ## Building
 
@@ -61,7 +62,7 @@ cd app/AsobiGO.App
 dotnet build -c Release
 ```
 
-This puts the app in `compilado/AsobiGO`, with a ZIP next to it. To rebuild the core, use [`app/compilar-nucleo.sh`](app/compilar-nucleo.sh) with MSYS2.
+This puts the app in `compilado/AsobiGO`, with a ZIP next to it. Interface texts are in Spanish in the code, and [`data/en.json`](app/AsobiGO.App/data/en.json) holds their English translation. To rebuild the core, use [`app/compilar-nucleo.sh`](app/compilar-nucleo.sh) with MSYS2.
 
 | Folder | Contents |
 | --- | --- |

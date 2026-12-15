@@ -54,7 +54,7 @@ sealed partial class MainWindow
         else if (tabs.SelectedIndex == 1 && record) RefreshVocab();
     }
 
-    // Lectura de la forma de diccionario, significado (en español o, si no hay, en inglés) y nivel.
+    // Lectura de la forma de diccionario, significado en el idioma elegido (sin español, en inglés) y nivel.
     WordInfo Info(string lemma, string reading)
     {
         if (infos.TryGetValue((lemma, reading), out var hit)) return hit;
@@ -63,8 +63,8 @@ sealed partial class MainWindow
         var kana = !lemma.Any(Japanese.IsKanji);
         return infos[(lemma, reading)] = new WordInfo(
             kana ? Japanese.ToHiragana(lemma) : e != null ? e.Readings.Split('、').FirstOrDefault(r => r == reading) ?? e.Readings.Split('、')[0] : reading,
-            basic != "" ? basic : e == null ? "" : e.Es != "" ? e.Es : e.En,
-            basic != "" || e == null || e.Es == "" ? "" : e.En, dict.Level(lemma, e));
+            basic != "" ? basic : e == null ? "" : e.Es != "" && !En ? e.Es : e.En,
+            basic != "" || e == null || e.Es == "" || En ? "" : e.En, dict.Level(lemma, e));
     }
 
     Control Chip(Word w)
@@ -84,7 +84,7 @@ sealed partial class MainWindow
         var n = !w.IsParticle && dict.Ready ? Info(w.Head.Base, w.Head.Reading).Level : 0;
         box.Children.Add(new TextBlock
         {
-            Text = n > 0 ? $"N{n}" : w.IsParticle ? "part." : "·", FontSize = 10, Foreground = LevelBrush(n), HorizontalAlignment = HorizontalAlignment.Center,
+            Text = n > 0 ? $"N{n}" : w.IsParticle ? T("part.") : "·", FontSize = 10, Foreground = LevelBrush(n), HorizontalAlignment = HorizontalAlignment.Center,
         });
         var b = new Button { Content = box, Padding = new Thickness(3, 2), Margin = new Thickness(1), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Focusable = false };
         b.Click += (_, _) => ShowWord(w, b);
@@ -102,19 +102,19 @@ sealed partial class MainWindow
         var es = w.IsParticle ? Japanese.Gloss(h) : i?.Es ?? "";
         if (es == "" && w.IsParticle && dict.Ready) es = Info(h.Base, h.Reading).Es;
         if (i is { Level: > 0 }) detail.Children.Add(Text($"JLPT N{i.Level}", 13, LevelBrush(i.Level)));
-        detail.Children.Add(Text(Japanese.Kind(h) + (w.IsParticle ? "" : $" · forma de diccionario: {h.Base}" + (i != null && i.Reading != h.Base ? $" ({i.Reading})" : "")), 13, Muted));
-        if (w.IsVocab && fresh.Contains(h.Base)) detail.Children.Add(Text("Palabra nueva en este juego", 12, Accent));
+        detail.Children.Add(Text(T(Japanese.Kind(h)) + (w.IsParticle ? "" : " · " + T("forma de diccionario: {0}", h.Base) + (i != null && i.Reading != h.Base ? $" ({i.Reading})" : "")), 13, Muted));
+        if (w.IsVocab && fresh.Contains(h.Base)) detail.Children.Add(Text(T("Palabra nueva en este juego"), 12, Accent));
         if (es != "") detail.Children.Add(Text(es, 15, Brushes.White));
-        else if (dict.Ready) detail.Children.Add(Text("No está en el diccionario.", 13, Muted));
-        if (i != null && i.En != "") detail.Children.Add(Text("En inglés: " + i.En, 13, Muted));
-        var ask = new Button { Content = "Preguntar a la IA", Padding = new Thickness(8, 3), FontSize = 12 };
-        ask.Click += (_, _) => { tabs.SelectedIndex = 3; _ = Chat($"¿Qué significa 「{w.Surface}」 en la frase 「{phrase}」?"); };
+        else if (dict.Ready) detail.Children.Add(Text(T("No está en el diccionario."), 13, Muted));
+        if (i != null && i.En != "") detail.Children.Add(Text(T("En inglés: ") + i.En, 13, Muted));
+        var ask = new Button { Content = T("Preguntar a la IA"), Padding = new Thickness(8, 3), FontSize = 12 };
+        ask.Click += (_, _) => { tabs.SelectedIndex = 3; _ = Chat(T("¿Qué significa 「{0}」 en la frase 「{1}」?", w.Surface, phrase)); };
         detail.Children.Add(ask);
 
         var how = Japanese.Explain(w);
         if (how.Count > 1)
         {
-            detail.Children.Add(Text("Cómo se forma", 13, Accent));
+            detail.Children.Add(Text(T("Cómo se forma"), 13, Accent));
             foreach (var l in how) detail.Children.Add(Text(l, 14, Brushes.White));
         }
 
@@ -123,7 +123,7 @@ sealed partial class MainWindow
             var k = dict.Ready ? dict.Kanji(c) : null;
             if (k == null) continue;
             detail.Children.Add(Line($"{c}  ", 22, Brushes.White,
-                $"{(k.Es != "" ? k.Es : k.En)}\non: {k.On}   kun: {k.Kun}\n{k.Strokes} trazos" + (k.Jlpt > 0 ? $" · JLPT N{k.Jlpt}" : " · fuera del JLPT")));
+                $"{(k.Es != "" && !En ? k.Es : k.En)}\non: {k.On}   kun: {k.Kun}\n" + T("{0} trazos", k.Strokes) + (k.Jlpt > 0 ? $" · JLPT N{k.Jlpt}" : " · " + T("fuera del JLPT"))));
         }
         if (w.IsContent) ShowExamples(w, es);
     }
@@ -155,7 +155,7 @@ sealed partial class MainWindow
         vocab.ItemsSource = rows.Select(x =>
         {
             var times = Text($"×{x.Word.Count}", 15, Accent);
-            ToolTip.SetTip(times, $"Ha salido {x.Word.Count} {(x.Word.Count == 1 ? "vez" : "veces")}");
+            ToolTip.SetTip(times, T(x.Word.Count == 1 ? T("Ha salido {0} vez") : T("Ha salido {0} veces"), x.Word.Count));
             DockPanel.SetDock(times, Dock.Right);
             var p = new StackPanel { Spacing = 2 };
             p.Children.Add(new StackPanel
@@ -164,7 +164,7 @@ sealed partial class MainWindow
                 Children =
                 {
                     Text(x.Word.Lemma, 20, Brushes.White), Center(Text(x.Info.Reading == x.Word.Lemma ? "" : x.Info.Reading, 13, Muted)),
-                    Center(Text(x.Info.Level > 0 ? $"N{x.Info.Level}" : "", 12, LevelBrush(x.Info.Level))), Center(Text(x.Word.Kind, 12, Muted)),
+                    Center(Text(x.Info.Level > 0 ? $"N{x.Info.Level}" : "", 12, LevelBrush(x.Info.Level))), Center(Text(T(x.Word.Kind), 12, Muted)),
                 },
             });
             var meaning = x.Info.Es != "" ? x.Info.Es : x.Word.Meaning;
@@ -172,7 +172,7 @@ sealed partial class MainWindow
             p.Children.Add(Text(x.Word.Example, 12, Muted));
             return new DockPanel { Tag = x.Word, Children = { times, p } };
         }).ToList();
-        vocabCount.Text = rows.Count == all.Count ? $"{all.Count} palabras" : $"{rows.Count} de {all.Count} palabras";
+        vocabCount.Text = rows.Count == all.Count ? T("{0} palabras", all.Count) : T("{0} de {1} palabras", rows.Count, all.Count);
     }
 
     static Control Center(Control c) { c.VerticalAlignment = VerticalAlignment.Center; return c; }
@@ -181,8 +181,8 @@ sealed partial class MainWindow
     {
         turns.Clear();
         chat.Children.Clear();
-        chat.Children.Add(Text("Pregunta lo que quieras sobre japonés, en español, romaji o kana.", 13, Muted));
-        foreach (var s in new[] { "hajimemashite ¿qué es?", "¿Qué diferencia hay entre は y が?", "Explícame la última frase del juego" })
+        chat.Children.Add(Text(T("Pregunta lo que quieras sobre japonés, en español, romaji o kana."), 13, Muted));
+        foreach (var s in new[] { T("hajimemashite ¿qué es?"), T("¿Qué diferencia hay entre は y が?"), T("Explícame la última frase del juego") })
         {
             var b = new Button { Content = s, FontSize = 13 };
             b.Click += (_, _) => _ = Chat(s);
@@ -202,7 +202,7 @@ sealed partial class MainWindow
         }
         foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(question, "[ぁ-んァ-ヶー々一-鿿]+"))
             foreach (var w in Japanese.Analyze(m.Value))
-                if (w.IsParticle && Japanese.Gloss(w.Head) is { Length: > 0 } g) lines.Add($"{w.Surface} = partícula: {g}");
+                if (w.IsParticle && Japanese.Gloss(w.Head) is { Length: > 0 } g) lines.Add(T("{0} = partícula: {1}", w.Surface, g));
                 else Add(w.Surface, w.Head.Base, w.Head.Reading, false);
         foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(question, "[A-Za-zāūō]{3,}"))
             if (Romaji.ToKana(m.Value) is { } k)
@@ -218,14 +218,14 @@ sealed partial class MainWindow
         if (turns.Count == 0)
         {
             chat.Children.Clear();
-            var again = new Button { Content = "Nueva conversación", Padding = new Thickness(8, 3), FontSize = 12 };
+            var again = new Button { Content = T("Nueva conversación"), Padding = new Thickness(8, 3), FontSize = 12 };
             again.Click += (_, _) => { if (!chatBusy) ResetChat(); };
             chat.Children.Add(again);
         }
         chatInput.Text = "";
         turns.Add(new Turn("user", question));
         Bubble(question, true);
-        var answer = Bubble("Pensando…", false);
+        var answer = Bubble(T("Pensando…"), false);
         var asked = turns.TakeLast(9).ToList();
         var facts = Facts(question);
         try
