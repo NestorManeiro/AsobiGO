@@ -1,0 +1,9 @@
+{
+  "name": "Final Fantasy Tactics Advance (JP)",
+  "fontBase": 138563632,
+  "stride": 128,
+  "count": 4096,
+  "readerLo": 50355888,
+  "readerHi": 50356144,
+  "table": "AFXJ.tbl"
+}

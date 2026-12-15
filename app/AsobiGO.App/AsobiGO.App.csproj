@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>AsobiGO</AssemblyName>
+    <RootNamespace>AsobiGO</RootNamespace>
+    <Version>0.4.0</Version>
+    <ApplicationIcon>icono\icono.ico</ApplicationIcon>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <!-- Un único .exe con .NET, las DLL nativas y los datos dentro. -->
+  <PropertyGroup>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <Compilado>$(MSBuildThisFileDirectory)..\..\compilado\</Compilado>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.*" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.*" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.*" />
+    <PackageReference Include="Anthropic" Version="13.21.0" />
+    <PackageReference Include="LibNMeCab" Version="0.10.2" />
+    <PackageReference Include="LibNMeCab.IpaDicBin" Version="0.10.0" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.*" />
+    <PackageReference Include="NAudio.WinMM" Version="2.2.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="icono\icono.ico;icono\icono.png" />
+    <None Include="native\*.dll" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
+    <None Include="games\*" CopyToOutputDirectory="PreserveNewest" LinkBase="games" />
+    <None Include="data\*.gz;data\*.csv;data\*.json" CopyToOutputDirectory="PreserveNewest" LinkBase="data" />
+  </ItemGroup>
+
+  <!-- Cada compilación en Release deja el .exe en compilado\AsobiGO (sin tocar roms, saves, datos ni
+       config.json) y un ZIP para publicar, hecho desde una carpeta limpia. -->
+  <Target Name="Compilado" AfterTargets="Build" Condition="'$(Configuration)' == 'Release' and '$(NoBuild)' != 'true'">
+    <PropertyGroup>
+      <Limpio>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)zip\</Limpio>
+    </PropertyGroup>
+    <RemoveDir Directories="$(Limpio)" />
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="Publish" Properties="NoBuild=true;PublishDir=$(Limpio)AsobiGO\" />
+    <Copy SourceFiles="publicar\LEEME.txt;publicar\LICENCIAS.txt" DestinationFolder="$(Limpio)AsobiGO" />
+    <Copy SourceFiles="publicar\roms.txt" DestinationFiles="$(Limpio)AsobiGO\roms\Pon aquí tus ROMs.txt" />
+    <ItemGroup>
+      <Salida Include="$(Limpio)AsobiGO\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(Salida)" DestinationFolder="$(Compilado)AsobiGO\%(RecursiveDir)" />
+    <ZipDirectory SourceDirectory="$(Limpio)" DestinationFile="$(Compilado)AsobiGO-$(Version)-win-x64.zip" Overwrite="true" />
+  </Target>
+
+</Project>

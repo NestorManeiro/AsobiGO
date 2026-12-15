@@ -1,0 +1,32 @@
+# Solo entra lo que está en esta lista: nunca ROMs, partidas, trazas, guiones, datos ni claves.
+/*
+!/.gitignore
+!/.gitattributes
+!/LICENSE
+!/README.md
+!/app/
+!/docs/
+!/mgba/
+
+bin/
+obj/
+/mgba/build*/
+# Herramientas de la investigación inicial; no hacen falta para usar ni compilar la app
+/mgba/tools/asobigo/
+/mgba/docs/
+# ROMs de prueba de mGBA (están en su repositorio)
+/mgba/cinema/
+
+*.gba
+*.gb
+*.gbc
+*.sav
+*.ss[0-9]
+*.resume
+*.atrc
+*.guion.txt
+*_guion*.txt
+config.json
+*.db
+*.user
+__pycache__/

@@ -1,0 +1,2 @@
+Copia aquí tus juegos de GBA (.gba). Aparecerán en el menú de inicio.
+AsobiGO no incluye ningún juego: usa copias de los que tengas.

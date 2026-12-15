@@ -1,0 +1,60 @@
+﻿AsobiGO: aprende japonés jugando a juegos de GBA
+================================================
+
+Cómo empezar
+  1. Descomprime la carpeta donde quieras (no dentro de Archivos de programa).
+  2. Copia tus ROMs .gba a la carpeta roms.
+  3. Abre AsobiGO.exe. La primera vez tarda un poco más porque prepara el diccionario.
+
+Windows puede avisar de que la app no es conocida, porque no está firmada:
+"Más información" y "Ejecutar de todas formas".
+
+Aviso legal
+AsobiGO no incluye ni distribuye ROMs. Usa solo tus propias copias de seguridad de juegos que poseas
+legalmente: cada usuario es responsable de cómo las obtiene y el autor no se hace responsable de ello.
+AsobiGO no está afiliado a Nintendo ni a los titulares de ningún juego. Se ofrece tal cual, sin garantías.
+
+Extracción de texto
+La primera vez que juegas a un título, la app aprende sus letras sola: juega hasta que salgan unos cuantos
+diálogos y avisará cuando ya sepa leerlo (suele tardar menos de un minuto de diálogos). Lo aprendido se guarda en datos\letras.
+Si un juego se lee mal, en "Personalizar" está "Volver a aprenderlas". Puede fallar algún kanji suelto, y
+no lee el texto que el juego dibuja como imagen (títulos, algunos menús).
+
+Controles
+Z=A, X=B, A=L, S=R, Intro=Start, Retroceso=Select, flechas, Espacio=velocidad x2, P=pausa,
+Tab=panel de estudio, F2=explicar frase, F11=pantalla completa, F5/F7=guardar/cargar estado. El mando de Xbox funciona
+al conectarlo: Y=x2, X=pausa, gatillo izquierdo=estudio, gatillo derecho=explicar frase.
+Todo se cambia en "Controles", en el inicio. Con el estudio cerrado, la barra de arriba se esconde:
+acerca el ratón al borde superior para verla.
+
+Aspecto
+En "Aspecto" se eligen el tema, la pantalla completa (con su botón para cerrar la app), el filtro de imagen y lo que rodea al juego. Si un juego se ve raro,
+usa el filtro "Original". "Personalizar", en cada juego, cambia su carátula y su fondo.
+
+Qué hay en la carpeta
+  AsobiGO.exe   la app entera
+  roms          tus juegos
+  saves         partidas, estados y el punto donde lo dejaste
+  datos         vocabulario y frases que has visto, aspecto, imágenes y el diccionario
+  config.json   la IA que se usa
+Para actualizar, cambia solo AsobiGO.exe. Para hacer una copia de seguridad, guarda saves y datos.
+
+IA (opcional)
+AsobiGO funciona sin IA y no incluye ninguna: si la quieres, instala una en tu PC o configura otra.
+Explica frases y gramática, inventa ejemplos y responde a tus preguntas en "Preguntar". Se elige en "Ajustes de IA" o en config.json:
+
+  Ollama, local y gratis (por defecto). Instálalo y descarga el modelo:
+    winget install Ollama.Ollama
+    ollama pull gemma3:12b        (unos 8 GB; mejor con 12 GB de memoria gráfica)
+    "ia": { "proveedor": "ollama", "url": "http://localhost:11434", "modelo": "gemma3:12b", "clave": "" }
+
+  Cualquier servidor compatible con OpenAI (LM Studio, OpenRouter, OpenAI...):
+    "ia": { "proveedor": "openai", "url": "http://localhost:1234/v1", "modelo": "nombre-del-modelo", "clave": "" }
+
+  Anthropic (de pago):
+    "ia": { "proveedor": "anthropic", "url": "", "modelo": "claude-opus-5-5", "clave": "tu-clave" }
+
+La clave se guarda sin cifrar en config.json: no compartas ese archivo.
+Con una IA de internet, las frases del juego y tus preguntas se envían a ese servicio.
+
+Licencias y atribuciones: LICENCIAS.txt
