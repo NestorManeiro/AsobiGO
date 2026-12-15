@@ -1,75 +1,75 @@
 # AsobiGO
 
-Aprende japonés jugando a juegos de GBA. Cargas tu ROM, juegas, y la app saca el texto exacto del juego según se pinta, sin OCR de pantalla: furigana, significado de cada palabra, nivel JLPT y vocabulario para repasar.
+Learn Japanese by playing GBA games. Load your ROM and play: the app extracts the game's exact text as it is drawn, with no screen OCR, and gives you furigana, the meaning of each word, its JLPT level and vocabulary to review.
 
-![Pantalla de aspecto de AsobiGO](docs/aspecto.png)
+![AsobiGO appearance settings](docs/aspecto.png)
 
-## Descargar
+> The app's interface and study aids are in Spanish.
 
-Windows 10/11 de 64 bits: baja el ZIP de [Releases](https://github.com/NestorManeiro/AsobiGO/releases), descomprímelo, copia tus ROMs a `roms` y abre `AsobiGO.exe`. No hace falta instalar nada. Windows puede avisar de que no conoce la app, porque no está firmada.
+## Download
 
-## Aviso legal
+64-bit Windows 10/11: get the ZIP from [Releases](https://github.com/NestorManeiro/AsobiGO/releases), unzip it, copy your ROMs into `roms` and open `AsobiGO.exe`. There is nothing to install. Windows may warn that it doesn't recognize the app, because it isn't signed.
 
-- AsobiGO **no incluye ni distribuye ROMs**, ni enlaza a sitios donde conseguirlas.
-- Usa solo tus propias copias de seguridad de juegos que poseas legalmente. Cada usuario es responsable de cómo obtiene sus ROMs y de cumplir las leyes de su país; el autor no se hace responsable de ello.
-- AsobiGO no está afiliado a Nintendo ni a los titulares de ningún juego, ni cuenta con su respaldo.
-- Se ofrece tal cual, sin garantías, según la [licencia](LICENSE).
+## Legal notice
 
-## IA (opcional)
+- AsobiGO **does not include or distribute ROMs**, and does not link to places to get them.
+- Use only your own backup copies of games you legally own. Each user is responsible for how they obtain their ROMs and for complying with the laws of their country; the author accepts no responsibility for it.
+- AsobiGO is not affiliated with or endorsed by Nintendo or the rights holders of any game.
+- It is provided as is, without warranty, under the terms of the [license](LICENSE).
 
-Todo lo demás funciona sin IA. AsobiGO no incluye ninguna: si quieres que explique frases y responda preguntas, pon la tuya.
+## AI (optional)
 
-- **Local y gratis**: instala [Ollama](https://ollama.com) y descarga un modelo. El que viene configurado es `gemma3:12b`, que ocupa unos 8 GB y va mejor con 12 GB de memoria gráfica:
+Everything else works without AI. AsobiGO doesn't include one: if you want it to explain sentences and answer questions, bring your own.
+
+- **Local and free**: install [Ollama](https://ollama.com) and download a model. The default is `gemma3:12b`, which takes about 8 GB and runs best with 12 GB of video memory:
 
   ```powershell
   winget install Ollama.Ollama
   ollama pull gemma3:12b
   ```
 
-- **Otra**: en «Ajustes de IA» puedes poner otro modelo, un servidor compatible con OpenAI (LM Studio, OpenRouter…) o Anthropic, con tu propia clave. Con una IA de internet, las frases del juego y tus preguntas se envían a ese servicio.
+- **Something else**: under "Ajustes de IA" (AI settings) you can set another model, an OpenAI-compatible server (LM Studio, OpenRouter…) or Anthropic, with your own key. With an online AI, the game's sentences and your questions are sent to that service.
 
-## Qué hace
+## Features
 
-- **Lee el juego, no la pantalla.** La primera vez que juegas a un título aprende sus letras sola, mientras salen los primeros diálogos.
-- **Panel de estudio** con furigana, significado, nivel JLPT, gramática, vocabulario e historial de frases.
-- **IA opcional** para explicar frases y responder preguntas. Pones tú la tuya, en local o por internet.
-- **Emulador cómodo**: reanuda donde lo dejaste, velocidad x2, mando de Xbox, controles configurables, pantalla completa, temas y filtros.
+- **Reads the game, not the screen.** The first time you play a title, it learns the game's letters on its own while the first dialogues appear.
+- **Study panel** with furigana, meanings, JLPT level, grammar, vocabulary and sentence history.
+- **Optional AI** to explain sentences and answer questions. You bring your own, local or online.
+- **Comfortable emulator**: resume where you left off, x2 speed, Xbox controller, configurable controls, full screen, themes and filters.
 
-La interfaz y las ayudas están en español.
+## How it reads the text
 
-## Cómo lee el texto
+1. The modified mGBA core records which parts of the ROM are read, and by which instruction.
+2. `FontFinder` locates the game's font from those reads.
+3. `FontReader` recognizes each letter just once, by comparing its drawing with system fonts and using the usual order of character tables (あいうえお…). The result is saved.
+4. From then on, each read of a letter is a character, and `PhraseTracker` builds the sentences.
+5. `Proofreader` settles doubtful kanji from context, using the morphological dictionary.
 
-1. El núcleo de mGBA modificado registra qué zonas de la ROM se leen y desde qué instrucción.
-2. `FontFinder` localiza la fuente del juego a partir de esas lecturas.
-3. `FontReader` reconoce cada letra una sola vez, comparando su dibujo con fuentes del sistema y usando el orden habitual de las tablas (あいうえお…). El resultado se guarda.
-4. Desde entonces, cada lectura de una letra es un carácter, y `PhraseTracker` forma las frases.
-5. `Proofreader` decide los kanji dudosos según el contexto, con el diccionario morfológico.
+## Limitations
 
-## Limitaciones
+- Tested with eight Japanese games, in stretches of about 15 minutes. Others may not work.
+- An occasional kanji may be misread.
+- It can't read text that the game draws as an image, such as titles and some menus.
+- Windows only, and Japanese to Spanish only. Part of the dictionary has no Spanish translation.
 
-- Probado con ocho juegos japoneses, en tramos de unos 15 minutos. Otros pueden no funcionar.
-- Puede fallar algún kanji suelto.
-- No lee el texto que el juego dibuja como imagen, como títulos y algunos menús.
-- Solo Windows y solo japonés a español. Parte del diccionario no tiene traducción al español.
+## Building
 
-## Compilar
-
-Necesitas el SDK de .NET 9. El núcleo ya compilado está en `app/AsobiGO.App/native`.
+You need the .NET 9 SDK. The prebuilt core is in `app/AsobiGO.App/native`.
 
 ```sh
 cd app/AsobiGO.App
 dotnet build -c Release
 ```
 
-Deja la app en `compilado/AsobiGO` y un ZIP al lado. Para recompilar el núcleo, usa [`app/compilar-nucleo.sh`](app/compilar-nucleo.sh) con MSYS2.
+This puts the app in `compilado/AsobiGO`, with a ZIP next to it. To rebuild the core, use [`app/compilar-nucleo.sh`](app/compilar-nucleo.sh) with MSYS2.
 
-| Carpeta | Contenido |
+| Folder | Contents |
 | --- | --- |
-| `app/AsobiGO.App` | La app (C#, Avalonia) |
-| `mgba` | mGBA modificado, sin sus ROMs de prueba. [Cambios respecto al original](docs/nucleo.md) |
+| `app/AsobiGO.App` | The app (C#, Avalonia) |
+| `mgba` | Modified mGBA, without its test ROMs. [Changes from the original](docs/nucleo.md) (in Spanish) |
 
-## Licencia
+## License
 
-El código de AsobiGO y el de mGBA están bajo [Mozilla Public License 2.0](LICENSE). Los diccionarios, las listas JLPT y las bibliotecas tienen sus propias licencias: JMdict y KANJIDIC2 son del [EDRDG](https://www.edrdg.org/edrdg/licence.html) (CC BY-SA 4.0). El detalle completo está en [LICENCIAS.txt](app/AsobiGO.App/publicar/LICENCIAS.txt).
+AsobiGO's code and mGBA's are under the [Mozilla Public License 2.0](LICENSE). The dictionaries, JLPT lists and libraries have their own licenses: JMdict and KANJIDIC2 belong to the [EDRDG](https://www.edrdg.org/edrdg/licence.html) (CC BY-SA 4.0). Full details are in [LICENCIAS.txt](app/AsobiGO.App/publicar/LICENCIAS.txt).
 
-Las carátulas que se pueden descargar desde la app vienen de [libretro-thumbnails](https://github.com/libretro-thumbnails) y pertenecen a sus titulares.
+Cover art that can be downloaded from the app comes from [libretro-thumbnails](https://github.com/libretro-thumbnails) and belongs to its respective owners.
