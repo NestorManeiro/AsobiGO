@@ -17,6 +17,8 @@ static class Native
     [DllImport(Lib)] public static extern void asobi_set_speed(int value);
     [DllImport(Lib)] public static extern int asobi_audio(short[] samples, int maxPairs);
     [DllImport(Lib)] public static extern void asobi_glyph_pcs([Out] uint[] pcs, int max);
+    [DllImport(Lib)] public static extern void asobi_glyph_breaks([Out] byte[] breaks, int max);
+    [DllImport(Lib)] public static extern void asobi_set_source(uint stackOffset);
     [DllImport(Lib)] public static extern int asobi_glyphs(uint[] frames, ushort[] codes, int max);
     [DllImport(Lib)] public static extern void asobi_set_runs(int on);
     [DllImport(Lib)] public static extern void asobi_peek(uint address, [Out] byte[] data, int length);
@@ -26,7 +28,7 @@ static class Native
     [DllImport(Lib)] public static extern int asobi_load_state([MarshalAs(UnmanagedType.LPUTF8Str)] string path, int savedata);
 }
 
-record GameProfile(string Name, uint FontBase, uint Stride, uint Count, uint ReaderLo, uint ReaderHi, string Table);
+record GameProfile(string Name, uint FontBase, uint Stride, uint Count, uint ReaderLo, uint ReaderHi, string Table, uint Source = 0, Dictionary<string, string>? Names = null);
 
 [Flags]
 enum GbaKey : uint { A = 1, B = 2, Select = 4, Start = 8, Right = 16, Left = 32, Up = 64, Down = 128, R = 256, L = 512 }
@@ -70,6 +72,7 @@ sealed class Emulator : IDisposable
             throw new InvalidOperationException(T("No se pudo abrir la ROM"));
         if (profile != null) Native.asobi_set_font(profile.FontBase, profile.Stride, profile.Count, profile.ReaderLo, profile.ReaderHi);
         else Native.asobi_set_font(0, 1, 0, 0, 0);
+        Native.asobi_set_source(profile?.Source ?? 0);
         CanRead = profile != null;
         Phrases = new PhraseTracker(table);
         if (profile == null && LearnedFont.Load(rom) is { } font) Use(font);
@@ -123,6 +126,10 @@ sealed class Emulator : IDisposable
         return System.Text.Encoding.ASCII.GetString(header, 0xAC, 4);
     }
 
+    public static Dictionary<string, string> Names(string game) =>
+        Directory.GetFiles(Paths.Asset("games", "."), "*.json").Select(f => JsonSerializer.Deserialize<GameProfile>(File.ReadAllText(f), new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!)
+            .FirstOrDefault(p => p.Name == game)?.Names ?? [];
+
     public static GameProfile? LoadProfile(string rom, out Dictionary<int, string> table)
     {
         table = new();
@@ -153,6 +160,7 @@ sealed class Emulator : IDisposable
     {
         var now = Gamepad.Pressed();
         uint keys = 0;
+        if ((now & ~pad) != 0) Controls.Used(true);
         foreach (var (act, b) in Controls.Map)
         {
             var mine = b.Pad | b.Pad2;
@@ -178,6 +186,7 @@ sealed class Emulator : IDisposable
         var frames = new uint[8192];
         var codes = new ushort[8192];
         var pcs = new uint[8192];
+        var breaks = new byte[8192];
         while (running)
         {
             lock (calls) while (calls.Count > 0) calls.Dequeue()();
@@ -192,8 +201,9 @@ sealed class Emulator : IDisposable
             Buffer.BlockCopy(samples, 0, bytes, 0, pairs * 4);
             audio.AddSamples(bytes, 0, pairs * 4);
             Native.asobi_glyph_pcs(pcs, pcs.Length);
+            Native.asobi_glyph_breaks(breaks, breaks.Length);
             int n = Native.asobi_glyphs(frames, codes, frames.Length);
-            Phrases.Feed(frames, codes, pcs, n);
+            Phrases.Feed(frames, codes, pcs, breaks, n);
             learner?.Frame();
             FrameReady?.Invoke();
         }

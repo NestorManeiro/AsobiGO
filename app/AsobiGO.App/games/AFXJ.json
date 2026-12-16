@@ -5,5 +5,11 @@
   "count": 4096,
   "readerLo": 50355888,
   "readerHi": 50356144,
-  "table": "AFXJ.tbl"
+  "table": "AFXJ.tbl",
+  "source": 16,
+  "names": {
+    "マーシュ": "Marche", "ミュート": "Mewt", "リッツ": "Ritz", "ドネッド": "Doned", "シド": "Cid", "レメディ": "Remedi",
+    "モンブラン": "Montblanc", "ノノ": "Nono", "シャアラ": "Shara", "バブズ": "Babus", "エゼル": "Ezel", "レドナ": "Llednar",
+    "ライル": "Lyle", "ギネス": "Guinness", "コリン": "Colin"
+  }
 }

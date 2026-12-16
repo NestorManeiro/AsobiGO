@@ -12,7 +12,7 @@ namespace AsobiGO;
 sealed record Theme(string Name, string Bg, string Surface, string Card, string Soft, string Accent, string OnAccent, string ShellTop, string ShellBottom, string Key);
 
 // Aspecto e idioma, en datos/ajustes.json. La primera vez, el idioma de Windows: español o, si es otro, inglés.
-sealed record Settings(string Tema = "Uva", string Imagen = "Suave", bool Consola = true, bool Completa = false, string Idioma = "es")
+sealed record Settings(string Tema = "Uva", string Imagen = "Suave", bool Consola = true, bool Completa = false, string Idioma = "es", bool Romaji = false)
 {
     static readonly string file = Path.Combine(Paths.Data, "ajustes.json");
     public static Settings Current { get; private set; } = File.Exists(file) ? JsonSerializer.Deserialize<Settings>(File.ReadAllText(file))! : new(Idioma: System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es" ? "es" : "en");

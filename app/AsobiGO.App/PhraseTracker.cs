@@ -37,7 +37,7 @@ sealed class PhraseTracker(Dictionary<int, string> table)
     public void Finish() => checking.Wait();
 
     // Para guardar con el estado del juego la frase que hay en pantalla, entera o a medias.
-    public string Dump() => previous + "\n" + Clear(Text());
+    public string Dump() => previous + "\n" + Clear(Text()).Replace('\n', '／');
 
     public void Load(string saved)
     {
@@ -48,7 +48,7 @@ sealed class PhraseTracker(Dictionary<int, string> table)
         last = tick;
     }
 
-    public void Feed(uint[] frames, ushort[] codes, uint[] pcs, int n)
+    public void Feed(uint[] frames, ushort[] codes, uint[] pcs, byte[] breaks, int n)
     {
         ++tick;
         if (sprites != null && tick % 2 == 0)
@@ -63,12 +63,12 @@ sealed class PhraseTracker(Dictionary<int, string> table)
             if (pieces.Count > 0 && tick - last > GapFrames) Close();
             return;
         }
-        pieces.Add(string.Concat(codes.Take(n).Select(c => table.TryGetValue(c, out var s) ? s : "□")));
+        pieces.Add(string.Concat(codes.Take(n).Select((c, i) => (font == null && breaks[i] != 0 ? "\n" : "") + (table.TryGetValue(c, out var s) ? s : "□"))));
         if (font != null && redraw == 0) redraw = Redraws(1) ? 1 : Redraws(-1) ? -1 : 0;
         last = tick;
         var typed = Text();
         if (redraw == 0 && proof is { Backwards: true }) typed = string.Concat(typed.Reverse());
-        Typing?.Invoke(Clear(typed));
+        Typing?.Invoke(Clear(typed).Trim('\n').Replace('\n', '／'));
     }
 
     // Con letras aprendidas: quita las lecturas repetidas, lo que no es letra y los espacios de relleno.
@@ -154,7 +154,9 @@ sealed class PhraseTracker(Dictionary<int, string> table)
 
     void Say(string text)
     {
-        text = text.Replace('?', '？').Replace('!', '！').Trim('□', ' ', '　', '▼', '▽');
+        text = text.Replace('?', '？').Replace('!', '！').Trim('□', ' ', '　', '▼', '▽', '－');
+        // Opciones de un menú: una lista, sin repetir el título que algunos pintan dos veces.
+        if (text.Contains('\n')) text = string.Join('／', text.Split('\n').Select(t => t.Trim('□', ' ', '　', '－')).Where(t => t != "").Distinct());
         // En pequeño, っ y ッ son casi iguales: entre katakana solo puede ser ッ.
         if (font != null) text = System.Text.RegularExpressions.Regex.Replace(text, "(?<=[ァ-ヶ])っ(?=[ァ-ヶ])", "ッ");
         // Y una raya delante de un kanji es 一.

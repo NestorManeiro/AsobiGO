@@ -38,14 +38,16 @@ sealed partial class MainWindow
         var play = BuildPlay();
 
         var phraseTab = new StackPanel { Spacing = 10, Margin = new Thickness(12) };
+        phraseTab.Children.Add(RomajiBox());
         phraseTab.Children.Add(status);
-        foreach (var t in new[] { live, translation, explanation })
+        translationBox.Child = translation;
+        foreach (var (t, box) in new (TextBlock, Control)[] { (live, live), (translation, translationBox) })
         {
-            t.IsVisible = false;
-            t.PropertyChanged += (_, e) => { if (e.Property == TextBlock.TextProperty) t.IsVisible = !string.IsNullOrEmpty(t.Text); };
+            box.IsVisible = false;
+            t.PropertyChanged += (_, e) => { if (e.Property == TextBlock.TextProperty) box.IsVisible = !string.IsNullOrEmpty(t.Text); };
         }
         vocab.Background = history.Background = Brushes.Transparent;
-        phraseCard = Box(live, words, explain, translation, explanation);
+        phraseCard = Box(live, words, explain, translationBox, explanation);
         detailCard = Box(detail);
         grammarCard = Box(grammar);
         foreach (var c in new[] { phraseCard, detailCard, grammarCard }) { c.IsVisible = false; phraseTab.Children.Add(c); }
@@ -53,23 +55,31 @@ sealed partial class MainWindow
         search.Margin = new Thickness(0, 0, 0, 8);
         var filters = new Grid { ColumnDefinitions = new("*,8,*"), Margin = new Thickness(0, 0, 0, 8), Children = { order, level } };
         Grid.SetColumn(level, 2);
-        foreach (var c in new Control[] { search, filters, vocabCount }) DockPanel.SetDock(c, Dock.Top);
-        var vocabTab = new DockPanel { Margin = new Thickness(12), Children = { search, filters, vocabCount, vocab } };
+        var vocabRomaji = RomajiBox();
+        foreach (var c in new Control[] { search, filters, vocabRomaji, vocabCount }) DockPanel.SetDock(c, Dock.Top);
+        var vocabTab = new DockPanel { Margin = new Thickness(12), Children = { search, filters, vocabRomaji, vocabCount, vocab } };
 
         var send = new Button { Content = T("Enviar"), Margin = new Thickness(8, 0, 0, 0), Classes = { "primary" } };
         send.Click += (_, _) => _ = Chat(chatInput.Text ?? "");
         chatInput.KeyDown += (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; _ = Chat(chatInput.Text ?? ""); } };
         DockPanel.SetDock(send, Dock.Right);
-        var input = new DockPanel { Margin = new Thickness(0, 8, 0, 0), Children = { send, chatInput } };
+        mic.Click += (_, _) => _ = Talk();
+        camera.Click += (_, _) => camera.Classes.Set("on", !camera.Classes.Contains("on"));
+        foreach (var b in new[] { mic, camera }) DockPanel.SetDock(b, Dock.Left);
+        var input = new DockPanel { Margin = new Thickness(0, 8, 0, 0), Children = { mic, camera, send, chatInput } };
         DockPanel.SetDock(input, Dock.Bottom);
         chatScroll.Content = chat;
         ResetChat();
+
+        var historyRomaji = RomajiBox();
+        historyRomaji.Margin = new Thickness(0, 0, 0, 8);
+        DockPanel.SetDock(historyRomaji, Dock.Top);
 
         tabs.ItemsSource = new[]
         {
             new TabItem { Header = T("Frase"), Content = new ScrollViewer { Content = phraseTab } },
             new TabItem { Header = T("Vocabulario"), Content = vocabTab },
-            new TabItem { Header = T("Historial"), Content = new DockPanel { Margin = new Thickness(12), Children = { history } } },
+            new TabItem { Header = T("Historial"), Content = new DockPanel { Margin = new Thickness(12), Children = { historyRomaji, history } } },
             new TabItem { Header = T("Preguntar"), Content = new DockPanel { Margin = new Thickness(12), Children = { input, chatScroll } } },
         };
         panel.Child = tabs;

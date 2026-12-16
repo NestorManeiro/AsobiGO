@@ -5,7 +5,7 @@ using Avalonia.Input;
 namespace AsobiGO;
 
 /* Los diez primeros son los botones de la GBA, en el orden de Controls.Gba; el resto, atajos de la app. */
-enum Act { A, B, L, R, Start, Select, Up, Down, Left, Right, Fast, Study, Pause, Explain, SaveState, LoadState }
+enum Act { A, B, L, R, Start, Select, Up, Down, Left, Right, Fast, Study, Pause, Explain, SaveState, LoadState, Talk }
 
 sealed class Binding
 {
@@ -22,6 +22,25 @@ static class Controls
     static readonly JsonSerializerOptions options = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
 
     public static Dictionary<Act, Binding> Map { get; private set; } = Load();
+
+    /* Lo último que se ha usado para jugar, mando o teclado: decide qué tecla se enseña en los botones. */
+    public static bool UsingPad { get; private set; }
+    public static event Action? DeviceChanged;
+
+    public static void Used(bool pad)
+    {
+        if (UsingPad == pad) return;
+        UsingPad = pad;
+        DeviceChanged?.Invoke();
+    }
+
+    /* La tecla o el botón de una acción, según lo último usado; si ahí no tiene, la del otro. */
+    public static string Shown(Act act)
+    {
+        var b = Map[act];
+        var button = b.Pad != PadButton.None ? b.Pad : b.Pad2;
+        return button != PadButton.None && (UsingPad || b.Key == Key.None) ? Name(button) : b.Key == Key.None ? "" : Name(b.Key);
+    }
 
     static Dictionary<Act, Binding> Defaults() => new()
     {
@@ -41,13 +60,21 @@ static class Controls
         [Act.Explain] = new() { Key = Key.F2, Pad = PadButton.RT },
         [Act.SaveState] = new() { Key = Key.F5 },
         [Act.LoadState] = new() { Key = Key.F7 },
+        [Act.Talk] = new() { Key = Key.F3, Pad = PadButton.RS },
     };
 
     static Dictionary<Act, Binding> Load()
     {
         var map = Defaults();
-        if (File.Exists(file))
-            foreach (var (act, b) in JsonSerializer.Deserialize<Dictionary<Act, Binding>>(File.ReadAllText(file), options)!) map[act] = b;
+        if (!File.Exists(file)) return map;
+        var saved = JsonSerializer.Deserialize<Dictionary<Act, Binding>>(File.ReadAllText(file), options)!;
+        foreach (var (act, b) in saved) map[act] = b;
+        // Un atajo añadido en esta versión no pisa lo que ya estuviera asignado.
+        foreach (var (act, b) in map.Where(m => !saved.ContainsKey(m.Key)))
+        {
+            if (saved.Values.Any(s => s.Key == b.Key)) b.Key = Key.None;
+            if (saved.Values.Any(s => ((s.Pad | s.Pad2) & b.Pad) != 0)) b.Pad = PadButton.None;
+        }
         return map;
     }
 
@@ -94,7 +121,7 @@ static class Controls
     {
         Act.L => "L", Act.R => "R", Act.Up => T("Arriba"), Act.Down => T("Abajo"), Act.Left => T("Izquierda"), Act.Right => T("Derecha"),
         Act.Fast => T("Velocidad x2"), Act.Study => T("Mostrar u ocultar estudio"), Act.Pause => T("Pausa"), Act.Explain => T("Explicar frase"),
-        Act.SaveState => T("Guardar estado"), Act.LoadState => T("Cargar estado"), _ => a.ToString(),
+        Act.SaveState => T("Guardar estado"), Act.LoadState => T("Cargar estado"), Act.Talk => T("Preguntar hablando"), _ => a.ToString(),
     };
 
     public static string Name(Key k) => k switch

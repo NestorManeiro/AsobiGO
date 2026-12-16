@@ -20,6 +20,9 @@ Programas incluidos
 - .NET y Microsoft.Data.Sqlite, (c) .NET Foundation and Contributors / Microsoft: MIT. https://github.com/dotnet
 - Avalonia, (c) 2013-2026 The AvaloniaUI Project: MIT. MicroCom, (c) 2021 Nikita Tsukanov: MIT.
   Tmds.DBus, Tom Deseyn: MIT. NAudio, (c) 2023 Mark Heath: MIT.
+- Whisper.net, (c) 2024 sandrohanea: MIT. https://github.com/sandrohanea/whisper.net
+  whisper.cpp y ggml, (c) The ggml authors: MIT. https://github.com/ggml-org/whisper.cpp
+  El modelo Whisper de OpenAI (MIT) no va incluido: lo descarga la app si se quiere usar el micrófono.
 - SkiaSharp y HarfBuzzSharp, (c) Microsoft Corporation: MIT, con componentes de terceros (texto más abajo).
 - SDK de Anthropic para .NET, (c) 2023 Anthropic, PBC, y SQLitePCLRaw, (c) 2014-2024 SourceGear, LLC: Apache 2.0.
 - GNU libiconv: LGPL 2.1. https://www.gnu.org/software/libiconv/

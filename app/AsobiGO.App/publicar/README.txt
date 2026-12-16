@@ -27,10 +27,13 @@ kanji may be wrong, and text that the game draws as an image (titles, some menus
 
 Controls
 Z=A, X=B, A=L, S=R, Enter=Start, Backspace=Select, arrow keys, Space=x2 speed, P=pause,
-Tab=study panel, F2=explain sentence, F11=full screen, F5/F7=save/load state. An Xbox controller works
-as soon as you plug it in: Y=x2, X=pause, left trigger=study, right trigger=explain sentence.
+Tab=study panel, F2=explain sentence, F3=ask by voice, F11=full screen, F5/F7=save/load state. An Xbox controller works
+as soon as you plug it in: Y=x2, X=pause, left trigger=study, right trigger=explain sentence, right stick click=ask by voice.
 Change any of them under "Controls", on the home screen. With the study panel closed, the top bar hides:
 move the mouse to the top edge to see it.
+
+Romaji
+If you can't read kana yet, tick "Show romaji" under Sentence, Vocabulary or History.
 
 What's in the folder
   AsobiGO.exe   the whole app
@@ -47,8 +50,8 @@ Choose it under "AI settings" or in config.json:
 
   Ollama, local and free (default). Install it and download the model:
     winget install Ollama.Ollama
-    ollama pull gemma3:12b        (about 8 GB; best with 12 GB of video memory)
-    "ia": { "proveedor": "ollama", "url": "http://localhost:11434", "modelo": "gemma3:12b", "clave": "" }
+    ollama pull gemma4:12b        (about 8 GB; best with 12 GB of video memory)
+    "ia": { "proveedor": "ollama", "url": "http://localhost:11434", "modelo": "gemma4:12b", "clave": "" }
 
   Any OpenAI-compatible server (LM Studio, OpenRouter, OpenAI...):
     "ia": { "proveedor": "openai", "url": "http://localhost:1234/v1", "modelo": "model-name", "clave": "" }
@@ -56,7 +59,15 @@ Choose it under "AI settings" or in config.json:
   Anthropic (paid):
     "ia": { "proveedor": "anthropic", "url": "", "modelo": "claude-opus-5-5", "clave": "your-key" }
 
+If you ask "what does it say here?" or press the camera, the AI also gets the game screen. The model must support
+images (gemma4:12b does).
+
+Microphone: the first time, the app offers to download Whisper (190 MB), which turns your voice into text on your PC,
+without sending it anywhere. The game stops while you talk, and the question is sent when you stop talking.
+If it fails to load, install:
+  winget install Microsoft.VCRedist.2015+.x64
+
 The key is stored unencrypted in config.json: don't share that file.
-With an online AI, the game's sentences and your questions are sent to that service.
+With an online AI, the game's sentences, your questions and the screenshots you ask about are sent to that service.
 
 Licenses and credits: LICENCIAS.txt

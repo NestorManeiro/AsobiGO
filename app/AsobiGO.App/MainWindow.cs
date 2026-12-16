@@ -33,7 +33,9 @@ sealed partial class MainWindow : Window
     readonly StackPanel grammar = new() { Spacing = 6 };
     readonly StackPanel detail = new() { Spacing = 4 };
     readonly TextBlock translation = new() { FontSize = 16, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
-    readonly TextBlock explanation = new() { FontFamily = JpFont, FontSize = 14, TextWrapping = TextWrapping.Wrap, Foreground = Muted };
+    readonly Border translationBox = new() { Background = Look.Soft, CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 9) };
+    readonly StackPanel explanation = new() { Spacing = 4 };
+    string explained = "";
     readonly Button explain = new() { Classes = { "primary" } };
     readonly Button toggle = new() { Content = T("Estudio"), Focusable = false };
     readonly Button pause = new() { Content = T("Pausa"), Focusable = false };
@@ -92,7 +94,10 @@ sealed partial class MainWindow : Window
         if (Settings.Current.Completa) SetFull(true);
         Opened += async (_, _) => await Start(rom);
         Deactivated += (_, _) => { held.Clear(); if (emu != null) emu.Keys = 0; };
-        Closing += (_, _) => LeaveGame();
+        // El mando se lee en el hilo del emulador.
+        Action hints = () => Dispatcher.UIThread.Post(ShowHints);
+        Controls.DeviceChanged += hints;
+        Closing += (_, _) => { Controls.DeviceChanged -= hints; LeaveGame(); };
     }
 
     async Task Start(string? rom)
@@ -100,6 +105,7 @@ sealed partial class MainWindow : Window
         if (rom != null) Play(rom);
         else ShowHome();
         await Task.Run(() => dict.Open(m => Dispatcher.UIThread.Post(() => SetStatus(m + T(" (solo la primera vez)")))));
+        Japanese.IsWord = w => dict.Lookup(w, w) != null;
         SetStatus(emu == null ? T("Elige un juego.") : emu.CanRead ? ReadyText : LearningText);
         if (phrase != "") ShowPhrase(phrase, false);
     }
@@ -197,9 +203,11 @@ sealed partial class MainWindow : Window
 
     void Study(string game, int tab)
     {
+        names = Emulator.Names(game);
+        infos.Clear();
         store?.Dispose();
         store = new Store(userDir, game);
-        tutor = new Tutor(store, game);
+        tutor = new Tutor(store, game, names);
         Title = $"AsobiGO — {game}";
         panel.IsVisible = true;
         (phrase, phraseCard.IsVisible, detailCard.IsVisible, grammarCard.IsVisible, status.IsVisible) = ("", false, false, false, true);
@@ -298,7 +306,7 @@ sealed partial class MainWindow : Window
                 {
                     var (ex, examples) = await Task.Run(() => tutor.GrammarPoint(T(p.Name), text));
                     answer.Children.Clear();
-                    answer.Children.Add(Text(ex, 13, Brushes.White));
+                    answer.Children.AddRange(Rich.Points(ex));
                     foreach (var e in examples) answer.Children.Add(ExampleView(e));
                 }
                 catch (Exception ex) { answer.Children.Clear(); answer.Children.Add(Text(Ai.Describe(ex, AiConfig.Current), 12, Muted)); }
@@ -342,6 +350,7 @@ sealed partial class MainWindow : Window
         var p = new StackPanel { Margin = new Thickness(0, 2) };
         p.Children.Add(Text(e.Ja, 15, Brushes.White));
         if (e.Reading != "") p.Children.Add(Text(e.Reading, 11, Muted));
+        if (Settings.Current.Romaji) p.Children.Add(Text(Romaji.Of(e.Ja), 11, Accent));
         p.Children.Add(Text(e.Meaning, 12, Muted));
         return p;
     }
@@ -357,23 +366,35 @@ sealed partial class MainWindow : Window
         return p;
     }
 
+    void ShowExplanation(string text)
+    {
+        explained = text;
+        explanation.Children.Clear();
+        explanation.Children.AddRange(Rich.Points(text));
+    }
+
     async Task ExplainPhrase()
     {
         if (tutor == null || phrase == "") return;
         var text = phrase;
         explain.IsEnabled = false;
+        ShowExplanation("");
         translation.Text = T("Preguntando a la IA…");
         try
         {
-            var (tr, ex) = await Task.Run(() => tutor.Explain(text));
+            var list = Japanese.Analyze(text);
+            var pieces = Pieces(list);
+            var grammar = Grammar.Detect(text, list);
+            var before = store!.Phrases().SkipWhile(p => p.Text != text).Skip(1).Take(3).Select(p => p.Text).Reverse().ToList();
+            var (tr, ex) = await Task.Run(() => tutor.Explain(text, pieces, grammar, before));
             if (text != phrase) return;
             translation.Text = tr;
-            explanation.Text = ex;
+            ShowExplanation(ex);
         }
         catch (Exception ex)
         {
             translation.Text = "";
-            explanation.Text = Ai.Describe(ex, AiConfig.Current);
+            explanation.Children.Add(Text(Ai.Describe(ex, AiConfig.Current), 14, Muted));
         }
         explain.IsEnabled = true;
     }
@@ -385,6 +406,7 @@ sealed partial class MainWindow : Window
         {
             var s = new StackPanel { Tag = p.Text };
             s.Children.Add(Text(p.Text, 15, Brushes.White));
+            if (Settings.Current.Romaji) s.Children.Add(Text(Romaji.Of(p.Text), 12, Accent));
             if (p.Translation != "") s.Children.Add(Text(p.Translation, 12, Muted));
             return s;
         }).ToList();
@@ -393,6 +415,7 @@ sealed partial class MainWindow : Window
     void OnKey(object? sender, KeyEventArgs e)
     {
         bool down = e.RoutedEvent == KeyDownEvent;
+        if (down) Controls.Used(false);
         bool repeat = down ? !held.Add(e.Key) : !held.Remove(e.Key);
         if (capture != null)
         {
@@ -429,6 +452,7 @@ sealed partial class MainWindow : Window
                 tabs.SelectedIndex = 0;
                 _ = ExplainPhrase();
                 break;
+            case Act.Talk: _ = Talk(); break;
             case Act.SaveState:
                 var saving = emu;
                 saving.Invoke(() => { var ok = saving.SaveState(state); Dispatcher.UIThread.Post(() => Toast(ok ? T("Estado guardado") : T("No se ha podido guardar el estado"))); });
@@ -446,7 +470,7 @@ sealed partial class MainWindow : Window
         }
     }
 
-    static string Hint(Act act) => Controls.Map[act].Key == Key.None ? "" : $" ({Controls.Name(Controls.Map[act].Key)})";
+    static string Hint(Act act) => Controls.Shown(act) is { Length: > 0 } s ? $" ({s})" : "";
 
     void ShowControls(string message = "")
     {

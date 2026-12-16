@@ -3,10 +3,13 @@ using System.Text.RegularExpressions;
 
 namespace AsobiGO;
 
+// Una parte de la frase y lo que se sabe de ella sin la IA.
+// Extra: datos que solo ve la IA.
+record Piece(string Ja, string Hint, string Extra = "");
 record Example(string Ja, string Reading, string Meaning);
 
 /* Explicaciones con la IA de config.json, en el idioma de la app. Todo queda en caché para no repetir. */
-sealed class Tutor(Store store, string game)
+sealed class Tutor(Store store, string game, Dictionary<string, string> names)
 {
     static string Teacher => En ? """
         You are a Japanese teacher for English speakers who are learning by playing a video game.
@@ -20,26 +23,73 @@ sealed class Tutor(Store store, string game)
         Responde solo con un objeto JSON válido, sin texto alrededor.
         """;
 
-    public async Task<(string Translation, string Explanation)> Explain(string text)
+    /* La app parte la frase y la IA explica cada parte; si se deja alguna, se pone lo que dice el diccionario. */
+    public async Task<(string Translation, string Explanation)> Explain(string text, List<Piece> pieces, List<GrammarPoint> grammar, List<string> before)
     {
-        if (store.Cached(text) is { } hit) return hit;
+        // Las guardadas con versiones anteriores pueden saltarse partes: esas se piden otra vez.
+        if (store.Cached(text) is { } hit && pieces.All(p => ("\n" + hit.Explanation).Contains($"\n{p.Ja}: "))) return hit;
+        bool menu = text.Contains('／');
+        var known = names.Where(n => text.Contains(n.Key) || before.Any(b => b.Contains(n.Key))).Select(n => $"{n.Key} = {n.Value}").ToList();
+        var context = (En ? [
+            menu ? "The text is a list of menu options or labels from the game, separated by ／: they are independent, not a sentence. Translate each one, in order, separated by \" / \", with the usual wording of a video game menu." : "It is a line of text from the game, usually dialogue.",
+            known.Count == 0 ? "" : "Characters (names, not words; write them like this): " + string.Join(", ", known),
+            before.Count == 0 || menu ? "" : "Previous lines, only to understand the context (do not translate them):\n" + string.Join("\n", before),
+            grammar.Count == 0 ? "" : "Grammar in it: " + string.Join("; ", grammar.Select(g => $"{T(g.Name)}: {T(g.Es)}")),
+        ] : new[] {
+            menu ? "El texto es una lista de opciones de menú o rótulos del juego, separados por ／: son independientes, no una frase. Traduce cada uno, en orden, separados por « / », como se dirían en el menú de un videojuego." : "Es un texto del juego, normalmente un diálogo.",
+            known.Count == 0 ? "" : "Personajes (son nombres, no palabras; escríbelos así): " + string.Join(", ", known),
+            before.Count == 0 || menu ? "" : "Frases anteriores, solo para entender el contexto (no las traduzcas):\n" + string.Join("\n", before),
+            grammar.Count == 0 ? "" : "Gramática que contiene: " + string.Join("; ", grammar.Select(g => $"{g.Name}: {g.Es}")),
+        }).Where(l => l != "");
+        var parts = string.Join("\n", pieces.Select((p, i) => $"{i + 1}. {p.Ja}" + (p.Hint == "" ? "" : $" → {p.Hint}") + (p.Extra == "" ? "" : $" [en inglés: {p.Extra}]")));
+        var hidden = menu ? "" : string.Join(" ", Japanese.NoSubject(text));
+        var subject = hidden == "" ? "" : En ? $"""
+            "subject": the Japanese in "{hidden}" does not say who or what it is about. In one short sentence: who it probably refers to given the context, and, if that is not certain, who else it could be (I, you, he, she, they…). Do not pretend to be sure. The translation must fit this.
+
+            """ : $"""
+            "sujeto": en «{hidden}» el japonés no dice de quién o de qué habla. En una frase corta: a quién se refiere probablemente según el contexto y, si no es seguro, a quién más podría referirse (yo, tú, él, ella, ellos…). No finjas seguridad. La traducción tiene que encajar con esto.
+
+            """;
         var json = await Ask($"frase|{text}", En ? $$"""
-            Game: {{game}}
+            Video game: {{game}}
+            {{string.Join("\n", context)}}
             Sentence: {{text}}
-            Return {"translation": "...", "explanation": "..."}.
-            "translation": a natural English translation, true to the character's tone.
-            "explanation": in English, 3 to 6 short lines separated by \n with the grammar needed to understand the sentence:
-            conjugations (which form it is and how it is built), particles and nuances (register, who is speaking, set expressions).
-            Put readings in hiragana, as in 今日 (きょう) or 一緒 (いっしょ). Do not write romaji such as "kyō" or "issho".
+            Parts of the sentence, with dictionary data:
+            {{parts}}
+            Return {{{(hidden == "" ? "" : "\"subject\": \"...\", ")}}"translation": "...", "parts": [{"n": 1, "ja": "...", "explanation": "..."}], "nuance": "..."}.
+            {{subject}}"translation": a natural English translation, true to the character's tone.
+            "parts": exactly {{pieces.Count}} items, one for each numbered part, in order and without skipping any, not even particles.
+            "explanation": in English, one or two short sentences: what it means here and what it does in this sentence. If it is conjugated, which form it is.
+            "nuance": one short sentence about the tone or register.
+            Word meanings come from the dictionary data: when there are several, choose the one that fits the context and use that same one in the translation.
+            Do not write readings or romaji.
             """ : $$"""
-            Juego: {{game}}
+            Videojuego: {{game}}
+            {{string.Join("\n", context)}}
             Frase: {{text}}
-            Devuelve {"traduccion": "...", "explicacion": "..."}.
-            "traduccion": traducción natural y fiel al tono del personaje.
-            "explicacion": entre 3 y 6 líneas cortas separadas por \n con la gramática necesaria para entender la frase:
-            conjugaciones (qué forma es y cómo se construye), partículas y matices (registro, quién habla, expresiones hechas).
+            Partes de la frase, con datos del diccionario:
+            {{parts}}
+            Devuelve {{{(hidden == "" ? "" : "\"sujeto\": \"...\", ")}}"traduccion": "...", "partes": [{"n": 1, "ja": "...", "explicacion": "..."}], "matiz": "..."}.
+            {{subject}}"traduccion": traducción natural al español y fiel al tono del personaje.
+            "partes": exactamente {{pieces.Count}} elementos, uno por cada parte numerada, en orden y sin saltarse ninguna, tampoco las partículas.
+            "explicacion": una o dos frases cortas en español: qué significa aquí y qué hace en esta frase. Si está conjugada, qué forma es.
+            "matiz": una frase corta sobre el tono o el registro.
+            El significado de las palabras sale de los datos del diccionario: si hay varios, elige el que encaje con el contexto y usa ese mismo en la traducción.
+            No escribas lecturas ni romaji.
             """, Translation, cache: false);
-        var result = (Str(json, Translation), Str(json, Explanation));
+        var said = new string[pieces.Count];
+        if (json.TryGetProperty(En ? "parts" : "partes", out var list) && list.ValueKind == JsonValueKind.Array)
+            foreach (var e in list.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object))
+            {
+                // Vale el número si el texto coincide (sin la lectura que a veces le añade); si la IA se descuenta, manda el texto.
+                var ja = Regex.Replace(Str(e, "ja"), @"\s*[(（].*$", "").Trim();
+                int i = int.TryParse(Str(e, "n"), out var n) && n >= 1 && n <= pieces.Count && (ja == "" || pieces[n - 1].Ja == ja) ? n - 1 : pieces.FindIndex(p => p.Ja == ja);
+                if (i >= 0) said[i] ??= Regex.Replace(Str(e, Explanation).Replace('\n', ' '), @"\s*[(（][ぁ-ヿ一-鿿～〜]+\s*[:\-,]\s*[A-Za-zāīūēō ]+[)）]", "").Trim(); // sin lecturas: se las inventa
+            }
+        var lines = pieces.Select((p, i) => $"{p.Ja}: {(string.IsNullOrEmpty(said[i]) ? p.Hint : said[i])}")
+            .Append(hidden == "" ? "" : T("Sujeto omitido: el japonés no dice de quién habla; puede ser yo, tú, él…, según el contexto.") + (Str(json, En ? "subject" : "sujeto") is { Length: > 0 } who ? " " + T("La IA cree que:") + " " + who.Replace('\n', ' ') : ""))
+            .Append(Str(json, En ? "nuance" : "matiz"));
+        var result = (Str(json, Translation), string.Join("\n", lines.Where(l => l != "")));
         store.Cache(text, result.Item1, result.Item2);
         return result;
     }
@@ -102,6 +152,7 @@ sealed class Tutor(Store store, string game)
         Reply in English, clearly and briefly (8 lines at most), in plain text without Markdown.
         When they ask about a word or sentence, write it in Japanese with its reading in hiragana (not romaji), say what it means and when it is used, and give a short translated example.
         If you are not sure about something, say so.
+        {(turns[^1].Image == null ? "" : "The image is the game's screen right now: answer about what it shows. If its dialogue matches the last sentence below, copy that sentence, which is exact; read anything else from the image and say so if you can't read it well. If they ask what they are seeing, describe the scene and what is happening. If they ask what it says, give the Japanese text, its reading and the full translation.")}
         {(phrase == "" ? "" : $"Last sentence seen in the game, in case they ask about it: {phrase}")}
         {(facts == "" ? "" : $"Dictionary data for this question (correct readings and meanings; use what is relevant and ignore the rest):\n{facts}")}
         """ : $"""
@@ -110,6 +161,7 @@ sealed class Tutor(Store store, string game)
         Responde en español de España, claro y breve (máximo 8 líneas), en texto plano sin Markdown.
         Cuando pregunte por una palabra o frase, escríbela en japonés con su lectura en hiragana, di qué significa, cuándo se usa y pon un ejemplo corto traducido.
         Si no estás seguro de algo, dilo.
+        {(turns[^1].Image == null ? "" : "La imagen es la pantalla del juego ahora mismo: responde sobre lo que se ve en ella. Si su diálogo coincide con la última frase de abajo, copia esa frase, que es exacta; lo demás léelo de la imagen y avisa si no lo lees bien. Si pregunta qué está viendo, describe la escena y lo que pasa. Si pregunta qué pone, da el texto en japonés, su lectura y la traducción completa.")}
         {(phrase == "" ? "" : $"Última frase vista en el juego, por si pregunta por ella: {phrase}")}
         {(facts == "" ? "" : $"Datos del diccionario para esta pregunta (lecturas y significados correctos; úsalos si vienen al caso e ignora los que no):\n{facts}")}
         """, turns, false);

@@ -100,6 +100,8 @@ sealed partial class MainWindow
             ToolTip.SetTip(b, Controls.Name(act) + Hint(act));
         ToolTip.SetTip(filter, T("Cambiar el filtro de imagen"));
         explain.Content = T("Explicar frase") + Hint(Act.Explain);
+        ToolTip.SetTip(mic, T("Preguntar hablando") + Hint(Act.Talk));
+        ToolTip.SetTip(camera, T("Enviar también la pantalla del juego. Si preguntas «¿qué pone aquí?», se envía sola."));
     }
 
     // Sin la barra de título de Windows; hace falta un botón propio para cerrar.

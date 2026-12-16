@@ -235,17 +235,25 @@ sealed class Dict
         return Lookup(word, reading) ?? Lookup(hira, reading) ?? Lookup(hira.Replace('ぁ', 'あ').Replace('ぃ', 'い').Replace('ぅ', 'う').Replace('ぇ', 'え').Replace('ぉ', 'お'), reading);
     }
 
-    /* Entrada para la forma de diccionario; prefiere la que coincide en lectura y es de uso común. */
-    public DictEntry? Lookup(string word, string reading)
+    /* Entrada para la forma de diccionario; prefiere la que coincide en lectura, es de uso común y tiene el nivel más fácil. */
+    public DictEntry? Lookup(string word, string reading) => Candidates(word, reading, 1).FirstOrDefault();
+
+    /* Las palabras que se escriben igual: あやまる es 謝る (disculparse) y 誤る (equivocarse). */
+    public List<DictEntry> Candidates(string word, string reading, int max, int prio = 0)
     {
-        if (db == null) return null;
+        if (db == null) return [];
         using var cmd = db.CreateCommand();
         cmd.CommandText = "SELECT e.kanji, e.readings, e.es, e.en FROM lookup l JOIN entry e ON e.id = l.id " +
-                          "WHERE l.key = $w ORDER BY (instr('、' || e.readings || '、', '、' || $r || '、') > 0) DESC, l.prio DESC, e.id LIMIT 1";
+                          "WHERE l.key = $w AND l.prio >= $p ORDER BY (instr('、' || e.readings || '、', '、' || $r || '、') > 0) DESC, l.prio DESC, " +
+                          "(SELECT max(j.level) FROM jlpt j WHERE j.reading = $r AND instr('、' || e.kanji || '、', '、' || j.word || '、') > 0) DESC, e.id LIMIT $n";
+        cmd.Parameters.AddWithValue("$n", max);
+        cmd.Parameters.AddWithValue("$p", prio);
         cmd.Parameters.AddWithValue("$w", word);
         cmd.Parameters.AddWithValue("$r", reading);
         using var r = cmd.ExecuteReader();
-        return r.Read() ? new DictEntry(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3)) : null;
+        var list = new List<DictEntry>();
+        while (r.Read()) list.Add(new DictEntry(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3)));
+        return list;
     }
 
     public KanjiInfo? Kanji(char c)

@@ -33,6 +33,8 @@ static uint32_t frame;
 static uint32_t evFrame[EVENTS];
 static uint16_t evCode[EVENTS];
 static uint32_t evPc[EVENTS];
+static uint8_t evBreak[EVENTS];
+static uint32_t sourceAt, lastSource, lastCode; /* dónde está en la pila el puntero al texto (0 = no se sabe) */
 static int evLen;
 static struct mAudioBuffer audioOut;
 static struct mAudioResampler resampler;
@@ -110,8 +112,27 @@ static void _logRead(struct ARMCore* cpu, uint32_t address, uint32_t width) {
 	_track(pc, address, width, false);
 }
 
+/* Cada opción de un menú es un texto aparte en la ROM: hay corte si el puntero no sigue
+ * donde lo dejó la letra anterior o si por medio está el final del texto (un cero). */
+static uint8_t _break(uint32_t code) {
+	if (!sourceAt) {
+		return 0;
+	}
+	struct ARMCore* cpu = core->cpu;
+	uint32_t source = core->rawRead32(core, cpu->gprs[ARM_SP] + sourceAt, -1);
+	uint32_t last = lastSource;
+	lastSource = source;
+	if (source >> 25 != 4 || last >> 25 != 4 || source == last) {
+		return 0;
+	}
+	uint32_t next = last + (code < 0xFF ? 1 : 2); /* las primeras 255 letras ocupan un byte y las demás, dos */
+	return source < last || source - last > 8 || !core->rawRead8(core, next, -1);
+}
+
 static void _event(uint32_t offset, uint32_t pc) {
 	if (evLen < EVENTS) {
+		evBreak[evLen] = _break(lastCode);
+		lastCode = offset / fontStride;
 		evFrame[evLen] = frame;
 		evPc[evLen] = pc;
 		evCode[evLen] = offset / fontStride;
@@ -281,6 +302,16 @@ API int asobi_glyphs(uint32_t* frames, uint16_t* codes, int max) {
 	memcpy(codes, evCode, n * sizeof(*codes));
 	evLen = 0;
 	return n;
+}
+
+/* Letras que empiezan un texto distinto del anterior. Llamar antes que a asobi_glyphs. */
+API void asobi_glyph_breaks(uint8_t* breaks, int max) {
+	memcpy(breaks, evBreak, evLen < max ? evLen : max);
+}
+
+API void asobi_set_source(uint32_t stackOffset) {
+	sourceAt = stackOffset;
+	lastSource = 0;
 }
 
 /* Regiones que registrar, un bit por byte alto de la dirección (0 = nada). */

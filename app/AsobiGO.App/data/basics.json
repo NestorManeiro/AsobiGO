@@ -14,5 +14,8 @@
   "そういう": [0, "de ese tipo, así (ante sustantivo)"], "こういう": [0, "de este tipo, así (ante sustantivo)"], "どういう": [0, "¿qué clase de…?"],
   "クマ": [0, "oso"], "くま": [0, "oso"], "の": [4, "nominalizador: con だ o です explica o da énfasis («es que…»)"],
   "でも": [5, "pero, sin embargo"], "だから": [4, "por eso, así que"], "だって": [0, "es que, porque (al justificarse)"], "じゃ": [5, "entonces, bueno (contracción de では)"], "じゃあ": [5, "entonces, bueno"], "それで": [4, "y entonces, por eso"], "それに": [4, "además"], "けど": [0, "pero"], "なら": [0, "si es así, entonces"],
+  "とろい": [0, "lento, torpe, corto de reflejos (coloquial)"], "いたっ": [0, "¡ay!"], "やーい": [0, "¡eh!, ¡anda ya! (burla infantil)"], "切れる": [3, "cortarse, tener un corte; romperse; agotarse, acabarse; cortar bien (un cuchillo); enfadarse de golpe"],
+  "いどう": [3, "moverse, desplazarse (移動)"], "たいき": [1, "esperar, quedarse a la espera (待機)"],
+  "くせに": [3, "«y eso que…», «a pesar de que…» (con reproche)"], "さっきから": [4, "desde hace un rato"], "よくいう": [4, "decir a menudo; con ironía, «¡mira quién habla!», «¡qué cara tienes!»"], "よく言う": [4, "decir a menudo; con ironía, «¡mira quién habla!», «¡qué cara tienes!»"],
   "ママ": [0, "mamá"], "パパ": [0, "papá"], "うわあ": [0, "¡uah!, ¡hala! (sorpresa o susto)"], "わあ": [0, "¡guau!, ¡hala!"], "う": [0, "¡uh!, ¡ugh! (exclamación)"], "え": [0, "¿eh?, ¿qué?"], "ええ": [5, "sí (cortés); ¿eh?"], "うん": [0, "sí (informal)"], "ううん": [0, "no (informal)"], "ねえ": [0, "oye, eh"], "おい": [0, "¡eh!, ¡oye! (brusco)"], "さあ": [0, "venga, vamos; pues no sé"], "まあ": [3, "bueno, en fin; ¡vaya!"], "ほら": [0, "¡mira!, ¿ves?"]
 }

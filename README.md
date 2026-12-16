@@ -21,21 +21,23 @@ The app is available in **English and Spanish**: the interface, word meanings, g
 
 Everything else works without AI. AsobiGO doesn't include one: if you want it to explain sentences and answer questions, bring your own.
 
-- **Local and free**: install [Ollama](https://ollama.com) and download a model. The default is `gemma3:12b`, which takes about 8 GB and runs best with 12 GB of video memory:
+- **Local and free**: install [Ollama](https://ollama.com) and download a model. The default is `gemma4:12b`, which takes about 8 GB and runs best with 12 GB of video memory:
 
   ```powershell
   winget install Ollama.Ollama
-  ollama pull gemma3:12b
+  ollama pull gemma4:12b
   ```
 
-- **Something else**: under "AI settings" you can set another model, an OpenAI-compatible server (LM Studio, OpenRouter…) or Anthropic, with your own key. With an online AI, the game's sentences and your questions are sent to that service.
+- **Something else**: under "AI settings" you can set another model, an OpenAI-compatible server (LM Studio, OpenRouter…) or Anthropic, with your own key. With an online AI, the game's sentences, your questions and the screenshots you ask about are sent to that service.
+- **By voice**: the microphone in "Ask" uses Whisper on your PC. The app offers to download it (190 MB) the first time, and your voice never leaves the computer.
 
 ## Features
 
 - **Reads the game, not the screen.** The first time you play a title, it learns the game's letters on its own while the first dialogues appear.
 - **Study panel** with furigana, meanings, JLPT level, grammar, vocabulary and sentence history.
 - **English or Spanish**, switchable at any time without losing your vocabulary.
-- **Optional AI** to explain sentences and answer questions. You bring your own, local or online.
+- **Optional romaji** for beginners, in the sentence, vocabulary and history tabs.
+- **Optional AI** to explain sentences and answer questions, typed or spoken. It can look at the game screen when you ask "what does it say here?". You bring your own, local or online.
 - **Comfortable emulator**: resume where you left off, x2 speed, Xbox controller, configurable controls, full screen, themes and filters.
 
 ## How it reads the text

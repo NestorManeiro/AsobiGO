@@ -8,7 +8,7 @@ record AiConfig(string Proveedor, string Url, string Modelo, string Clave)
 {
     public static readonly AiConfig[] Presets =
     [
-        new("ollama", "http://localhost:11434", "gemma3:12b", ""),
+        new("ollama", "http://localhost:11434", "gemma4:12b", ""),
         new("openai", "http://localhost:1234/v1", "", ""),
         new("anthropic", "", "claude-opus-5-5", ""),
     ];

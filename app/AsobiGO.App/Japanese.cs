@@ -26,23 +26,50 @@ static class Japanese
     public static string ToHiragana(string s) =>
         new(s.Select(c => c is >= 'ァ' and <= 'ヶ' ? (char)(c - 0x60) : c).ToArray());
 
-    static readonly Regex Slang = new("([そこど])(ー|う)(ゆ|ゆう|ゆー)(?![あ-んー])|([そこど])ーゆー");
+    static readonly Regex Slang = new("([そこど])(ー|う)(ゆ|ゆう|ゆー)(?![あ-んー])|([そこど])ーゆー|[あわ]は{2,}|は{3,}|やーい|いたっ(?=[！!。…]|$)");
 
-    /* Escrituras coloquiales que MeCab parte letra a letra (そーゆー = そういう) se separan antes. */
+    /* Escrituras coloquiales y risas que MeCab parte letra a letra (そーゆー = そういう, わははは) se separan antes. */
     public static List<Word> Analyze(string text)
     {
         var words = new List<Word>();
         int at = 0;
+        // Un menú: cada opción por su lado. En kana y sin frase alrededor, MeCab parte いどう en い + どう.
+        if (text.Contains('／'))
+        {
+            foreach (var item in text.Split('／').Select(t => t.Trim('　', ' ')))
+            {
+                if (words.Count > 0) words.Add(new Word("／", "／", new Morph("／", "記号", "一般", "*", "／", "／"), []));
+                var hira = ToHiragana(item);
+                if (item.Length > 1 && hira.All(c => c is >= 'ぁ' and <= 'ゖ' or 'ー') && IsWord(item)) words.Add(new Word(item, hira, new Morph(item, "名詞", "一般", "*", item, hira), []));
+                else if (item != "") words.AddRange(Analyze(item));
+            }
+            return words;
+        }
         foreach (Match s in Slang.Matches(text))
         {
             Parse(text[at..s.Index], words);
-            var normal = s.Value[0] + "ういう";
-            words.Add(new Word(s.Value, normal, new Morph(s.Value, "連体詞", "*", "基本形", normal, normal), []));
+            bool laugh = s.Value.EndsWith("はは") || s.Value is "いたっ" or "やーい";
+            var normal = laugh ? s.Value : s.Value[0] + "ういう";
+            words.Add(new Word(s.Value, normal, new Morph(s.Value, laugh ? "感動詞" : "連体詞", "*", laugh ? "*" : "基本形", normal, normal), []));
             at = s.Index + s.Length;
         }
         Parse(text[at..], words);
         return words;
     }
+
+    /* Oraciones con verbo o adjetivo en las que nada va marcado con は, が o も: el japonés no dice quién.
+     * Sin contar órdenes y peticiones, que se dirigen a quien escucha. */
+    public static List<string> NoSubject(string text) => Regex.Split(text, "(?<=[。！？…])").Where(s =>
+    {
+        var words = Analyze(s);
+        // 弱いヤツ: el adjetivo acompaña a un nombre, no es lo que se dice de alguien.
+        return words.Where((w, i) => w.Head.Pos is "動詞" or "形容詞" && w.Head.Pos1 == "自立" && !(i + 1 < words.Count && words[i + 1].Head is { Pos: "名詞", Pos1: not "非自立" } n && n.Base is not "クセ")).Any()
+            && !words.Any(w => w.Head is { Pos: "助詞", Base: "は" or "が" or "も" or "って" } || w.Head is { Pos: "助詞", Pos1: "終助詞", Base: "な" })
+            && !words.SelectMany(w => w.Tail.Prepend(w.Head)).Any(m => m.Form.StartsWith("命令") || m.Base is "ましょ" or "くださる");
+    }).ToList();
+
+    // Si está en el diccionario; lo pone la ventana al abrirlo.
+    public static Func<string, bool> IsWord = _ => false;
 
     static void Parse(string text, List<Word> words)
     {
@@ -51,7 +78,16 @@ static class Japanese
             var m = new Morph(n.Surface, n.PartsOfSpeech ?? "", n.PartsOfSpeechSection1 ?? "", n.Inflection ?? "",
                               n.OriginalForm is null or "*" ? n.Surface : n.OriginalForm,
                               ToHiragana(string.IsNullOrEmpty(n.Reading) || n.Reading == "*" ? n.Surface : n.Reading));
-            if (words.Count > 0 && words[^1] is { Tail.Count: 0, Head.Pos: "感動詞" } cry && m.Pos == "感動詞" && m.Surface[0] is 'わ' or 'ぁ' or 'あ' or 'ー')
+            // 行ったり来たり es ir y venir (いく), no 行う.
+            if (m is { Surface: "行っ", Base: "行う" } && text.Contains("行ったり来")) m = m with { Base = "行く", Reading = "いっ" };
+            // Adjetivos en katakana (トロイ, ウザイ): MeCab los toma por nombres.
+            if (m.Pos == "名詞" && m.Surface.Length > 2 && m.Surface[^1] == 'イ' && m.Surface.All(c => c is >= 'ァ' and <= 'ヺ' or 'ー')
+                && tagger.Parse(ToHiragana(m.Surface)) is [{ PartsOfSpeech: "形容詞", Inflection: "基本形" } i])
+                m = new Morph(m.Surface, "形容詞", i.PartsOfSpeechSection1 ?? "", "基本形", i.OriginalForm, ToHiragana(m.Surface));
+            // っ al final (くせにっ！): solo es énfasis.
+            if (m.Surface is "っ" or "ッ" && words.Count > 0 && words[^1].Head.Pos != "記号")
+                words[^1] = words[^1] with { Surface = words[^1].Surface + m.Surface, Reading = words[^1].Reading + "っ" };
+            else if (words.Count > 0 && words[^1] is { Tail.Count: 0, Head.Pos: "感動詞" } cry && m.Pos == "感動詞" && m.Surface[0] is 'わ' or 'ぁ' or 'あ' or 'ー')
             {
                 var whole = cry.Surface + m.Surface;
                 words[^1] = new Word(whole, ToHiragana(whole), cry.Head with { Surface = whole, Base = whole, Reading = ToHiragana(whole) }, []);
@@ -71,7 +107,7 @@ static class Japanese
         var last = prev.Tail.Count > 0 ? prev.Tail[^1] : prev.Head;
         bool verbal = prev.Head.Pos is "動詞" or "形容詞" || prev.Head.Pos1 == "形容動詞語幹" || prev.Head.Pos == "助動詞";
         if (m.Pos == "助動詞") return verbal || prev.Head.Pos == "名詞" && m.Base is "だ" or "です";
-        if (m.Pos == "助詞" && m.Pos1 == "接続助詞" && m.Base is "て" or "で" or "ば" or "ちゃ" or "じゃ") return verbal;
+        if (m.Pos == "助詞" && m.Pos1 == "接続助詞" && m.Base is "て" or "で" or "ば" or "ちゃ" or "じゃ" || m.Pos == "助詞" && m.Base is "たり" or "だり") return verbal;
         if (m.Pos == "動詞" && m.Pos1 is "非自立" or "接尾") return verbal;
         if (m.Pos == "形容詞" && m.Pos1 is "非自立" or "接尾") return verbal;
         if (m.Pos == "動詞" && m.Base is "する" or "できる") return prev.Head.Pos1 == "サ変接続" && prev.Tail.Count == 0;
@@ -138,7 +174,7 @@ static class Japanese
         ["ようだ"] = "«parece que …», «como si …»",
         ["て"] = "forma て: une acciones («y …») o pide algo",
         ["で"] = "forma て: une acciones («y …»)",
-        ["ば"] = "condicional: «si …»",
+        ["ば"] = "condicional: «si …»", ["たり"] = "«hacer cosas como…»", ["だり"] = "«hacer cosas como…»",
         ["ちゃ"] = "contracción de ては: «si … (mal)», «no debes …»",
         ["じゃ"] = "contracción de では",
         ["いる"] = "～ている: acción en curso o estado resultante",

@@ -1,4 +1,6 @@
 [
+  {"p": "くせに|クセに", "name": "〜くせに", "n": 3, "es": "reproche: «y eso que…», «a pesar de que…»"},
+  {"p": "よく(も|)(言|い)(う[わよなね]|ったな)", "name": "よく言うわ", "n": 2, "es": "ironía: «¡mira quién habla!», «¡qué cara tienes!»"},
   {"p": "[てで](い|)(る|ます|た|ない|て)", "name": "〜ている", "n": 5, "es": "acción en curso o estado resultante (〜てる en coloquial)"},
   {"p": "[てで]ください", "name": "〜てください", "n": 5, "es": "petición cortés: «por favor, haz…»"},
   {"p": "ましょう", "name": "〜ましょう", "n": 5, "es": "invitación: «hagamos…»"},

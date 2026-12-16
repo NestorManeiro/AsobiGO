@@ -26,10 +26,13 @@ no lee el texto que el juego dibuja como imagen (títulos, algunos menús).
 
 Controles
 Z=A, X=B, A=L, S=R, Intro=Start, Retroceso=Select, flechas, Espacio=velocidad x2, P=pausa,
-Tab=panel de estudio, F2=explicar frase, F11=pantalla completa, F5/F7=guardar/cargar estado. El mando de Xbox funciona
-al conectarlo: Y=x2, X=pausa, gatillo izquierdo=estudio, gatillo derecho=explicar frase.
+Tab=panel de estudio, F2=explicar frase, F3=preguntar hablando, F11=pantalla completa, F5/F7=guardar/cargar estado. El mando de Xbox funciona
+al conectarlo: Y=x2, X=pausa, gatillo izquierdo=estudio, gatillo derecho=explicar frase, pulsar el stick derecho=preguntar hablando.
 Todo se cambia en "Controles", en el inicio. Con el estudio cerrado, la barra de arriba se esconde:
 acerca el ratón al borde superior para verla.
+
+Rōmaji
+Si todavía no lees kana, marca "Mostrar rōmaji" en Frase, Vocabulario o Historial.
 
 Aspecto
 En "Aspecto" se eligen el tema, la pantalla completa (con su botón para cerrar la app), el filtro de imagen y lo que rodea al juego. Si un juego se ve raro,
@@ -49,8 +52,8 @@ Explica frases y gramática, inventa ejemplos y responde a tus preguntas en "Pre
 
   Ollama, local y gratis (por defecto). Instálalo y descarga el modelo:
     winget install Ollama.Ollama
-    ollama pull gemma3:12b        (unos 8 GB; mejor con 12 GB de memoria gráfica)
-    "ia": { "proveedor": "ollama", "url": "http://localhost:11434", "modelo": "gemma3:12b", "clave": "" }
+    ollama pull gemma4:12b        (unos 8 GB; mejor con 12 GB de memoria gráfica)
+    "ia": { "proveedor": "ollama", "url": "http://localhost:11434", "modelo": "gemma4:12b", "clave": "" }
 
   Cualquier servidor compatible con OpenAI (LM Studio, OpenRouter, OpenAI...):
     "ia": { "proveedor": "openai", "url": "http://localhost:1234/v1", "modelo": "nombre-del-modelo", "clave": "" }
@@ -58,7 +61,14 @@ Explica frases y gramática, inventa ejemplos y responde a tus preguntas en "Pre
   Anthropic (de pago):
     "ia": { "proveedor": "anthropic", "url": "", "modelo": "claude-opus-5-5", "clave": "tu-clave" }
 
+Si preguntas "¿qué pone aquí?" o pulsas la cámara, la IA recibe también la pantalla del juego. El modelo tiene que
+admitir imágenes (gemma4:12b las admite).
+
+Micrófono: la primera vez, la app te ofrece descargar Whisper (190 MB), que pasa tu voz a texto en tu PC, sin enviarla.
+El juego se para mientras hablas, y la pregunta se envía sola cuando te callas. Si da error al cargar, instala:
+  winget install Microsoft.VCRedist.2015+.x64
+
 La clave se guarda sin cifrar en config.json: no compartas ese archivo.
-Con una IA de internet, las frases del juego y tus preguntas se envían a ese servicio.
+Con una IA de internet, las frases del juego, tus preguntas y las capturas que pidas se envían a ese servicio.
 
 Licencias y atribuciones: LICENCIAS.txt

@@ -6,7 +6,8 @@ using Anthropic.Models.Beta.Messages;
 
 namespace AsobiGO;
 
-record Turn(string Role, string Content);
+// Image: una captura del juego en PNG y base64.
+record Turn(string Role, string Content, string? Image = null);
 
 /* Envía una pregunta a la IA elegida en config.json y devuelve su texto. */
 static class Ai
@@ -25,8 +26,8 @@ static class Ai
     // Ollama corta la respuesta cuando el modelo entra en bucle; al repetir la pregunta suele salir bien.
     public static bool CanRetry(Exception ex) => ex is JsonException || ex.Message.Contains("repeat limit");
 
-    static object[] Messages(string system, List<Turn> turns) =>
-        [new { role = "system", content = system }, .. turns.Select(t => new { role = t.Role, content = t.Content })];
+    static object[] Messages(string system, List<Turn> turns, Func<Turn, object> withImage) =>
+        [new { role = "system", content = system }, .. turns.Select(t => t.Image == null ? new { role = t.Role, content = t.Content } : withImage(t))];
 
     /* Carga el modelo de Ollama en la GPU al empezar a jugar, para que la primera pregunta no tarde. */
     public static void Warm(AiConfig c)
@@ -49,6 +50,7 @@ static class Ai
             T("No encuentro Ollama en {0}. Ábrelo, o instálalo con: winget install Ollama.Ollama", c.Url),
         HttpRequestException { StatusCode: null } => T("No hay respuesta en {0}. Comprueba que el servidor está en marcha.", c.Url),
         TaskCanceledException => T("La IA ha tardado demasiado. Si tienes otro juego abierto, puede estar ocupando la GPU."),
+        InvalidOperationException when ex.Message.Contains("image", StringComparison.OrdinalIgnoreCase) => T("Este modelo no puede ver imágenes. Elige en Ajustes de IA uno que sí pueda, como gemma4:12b."),
         _ when ex.Message.Contains("repeat limit") => T("La IA se ha quedado repitiendo lo mismo. Vuelve a intentarlo."),
         JsonException => T("La IA no ha respondido en el formato esperado. Prueba otra vez o con otro modelo."),
         _ => T("La IA ha dado un error: {0}", ex.Message),
@@ -74,10 +76,11 @@ static class Ai
         {
             model = c.Modelo,
             stream = false,
+            think = false, // los que razonan antes de contestar tardan mucho más
             format = json ? "json" : "",
             keep_alive = "30m",
-            options = new { num_predict = 1200, repeat_penalty = 1.15 },
-            messages = Messages(system, turns),
+            options = new { num_predict = json ? 2500 : 1200, repeat_penalty = 1.15, temperature = json ? 0.3 : 0.8 },
+            messages = Messages(system, turns, t => new { role = t.Role, content = t.Content, images = new[] { t.Image } }),
         });
         return answer.GetProperty("message").GetProperty("content").GetString() ?? "";
     }
@@ -88,10 +91,28 @@ static class Ai
         var json = await Send(c, "/chat/completions", new
         {
             model = c.Modelo,
-            messages = Messages(system, turns),
+            messages = Messages(system, turns, t => new
+            {
+                role = t.Role,
+                content = new object[] { new { type = "text", text = t.Content }, new { type = "image_url", image_url = new { url = "data:image/png;base64," + t.Image } } },
+            }),
         });
         return json.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString() ?? "";
     }
+
+    static BetaMessageParam Claude(Turn t) => t switch
+    {
+        { Role: "assistant" } => new BetaAssistantMessageParam { Content = t.Content },
+        { Image: null } => new BetaUserMessageParam { Content = t.Content },
+        _ => new BetaUserMessageParam
+        {
+            Content = new List<BetaContentBlockParam>
+            {
+                new BetaImageBlockParam { Source = new BetaBase64ImageSource { Data = t.Image, MediaType = MediaType.ImagePng } },
+                new BetaTextBlockParam { Text = t.Content },
+            },
+        },
+    };
 
     static async Task<string> Claude(AiConfig c, string system, List<Turn> turns)
     {
@@ -101,7 +122,7 @@ static class Ai
             Model = c.Modelo,
             MaxTokens = 4000,
             System = system,
-            Messages = turns.Select(t => t.Role == "user" ? (BetaMessageParam)new BetaUserMessageParam { Content = t.Content } : new BetaAssistantMessageParam { Content = t.Content }).ToList(),
+            Messages = turns.Select(Claude).ToList(),
         };
         if (c.Modelo == "claude-opus-5-5")
             request = request with
