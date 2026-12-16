@@ -29,7 +29,7 @@ static class Ai
     static object[] Messages(string system, List<Turn> turns, Func<Turn, object> withImage) =>
         [new { role = "system", content = system }, .. turns.Select(t => t.Image == null ? new { role = t.Role, content = t.Content } : withImage(t))];
 
-    /* Carga el modelo de Ollama en la GPU al empezar a jugar, para que la primera pregunta no tarde. */
+    /* Carga el modelo de Ollama en la GPU al abrir la app y lo mantiene mientras se juega, para que la primera pregunta no tarde. */
     public static void Warm(AiConfig c)
     {
         if (c.Proveedor == "ollama")
@@ -58,7 +58,9 @@ static class Ai
 
     static async Task<JsonElement> Send(AiConfig c, string path, object? body)
     {
-        using var request = new HttpRequestMessage(body == null ? HttpMethod.Get : HttpMethod.Post, c.Url.TrimEnd('/') + path);
+        // Con localhost, Windows prueba antes IPv6 y cada conexión nueva pierde 2 s; Ollama solo escucha en 127.0.0.1.
+        var url = c.Proveedor == "ollama" ? c.Url.Replace("//localhost", "//127.0.0.1") : c.Url;
+        using var request = new HttpRequestMessage(body == null ? HttpMethod.Get : HttpMethod.Post, url.TrimEnd('/') + path);
         if (body != null) request.Content = JsonContent.Create(body);
         if (c.Clave != "") request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", c.Clave);
         using var response = await http.SendAsync(request);

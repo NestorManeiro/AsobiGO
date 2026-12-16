@@ -39,6 +39,7 @@ sealed partial class MainWindow
         Background = new SolidColorBrush(Color.Parse("#D9000000")), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 9), Margin = new Thickness(0, 0, 0, 36),
         HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, IsVisible = false, IsHitTestVisible = false,
     };
+    readonly DispatcherTimer warmTimer = new() { Interval = TimeSpan.FromMinutes(20) };
     readonly DispatcherTimer toastTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     readonly uint[] doubled = new uint[480 * 320], large = new uint[960 * 640];
     readonly WriteableBitmap sharp = new(new PixelSize(960, 640), new Vector(96, 96), Avalonia.Platform.PixelFormat.Rgba8888, Avalonia.Platform.AlphaFormat.Opaque);

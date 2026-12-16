@@ -93,6 +93,8 @@ sealed partial class MainWindow : Window
         tabs.SelectionChanged += (_, e) => { if (e.Source != tabs) return; if (tabs.SelectedIndex == 1) RefreshVocab(); else if (tabs.SelectedIndex == 2) RefreshHistory(); };
         if (Settings.Current.Completa) SetFull(true);
         Opened += async (_, _) => await Start(rom);
+        warmTimer.Tick += (_, _) => { if (emu != null) Ai.Warm(AiConfig.Current); };
+        warmTimer.Start();
         Deactivated += (_, _) => { held.Clear(); if (emu != null) emu.Keys = 0; };
         // El mando se lee en el hilo del emulador.
         Action hints = () => Dispatcher.UIThread.Post(ShowHints);
@@ -103,7 +105,11 @@ sealed partial class MainWindow : Window
     async Task Start(string? rom)
     {
         if (rom != null) Play(rom);
-        else ShowHome();
+        else
+        {
+            ShowHome();
+            Ai.Warm(AiConfig.Current);
+        }
         await Task.Run(() => dict.Open(m => Dispatcher.UIThread.Post(() => SetStatus(m + T(" (solo la primera vez)")))));
         Japanese.IsWord = w => dict.Lookup(w, w) != null;
         SetStatus(emu == null ? T("Elige un juego.") : emu.CanRead ? ReadyText : LearningText);
